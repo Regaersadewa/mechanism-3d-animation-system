@@ -4,6 +4,23 @@ Pipeline produksi video animasi **9:16 (1080×1920, 24 fps)** berbasis *shared-e
 
 ---
 
+## Preview Visual (Contact Sheet 3×3)
+
+| Episode 01 — Click Pen Cam | Episode 02 — Gas Pump Nozzle |
+| :---: | :---: |
+| ![Episode 01 Click Pen Cam Contact Sheet](projects/01-click-pen-cam/out/contact-sheet.png) | ![Episode 02 Gas Pump Nozzle Contact Sheet](projects/02-gas-pump-nozzle/out/contact-sheet.png) |
+
+<details>
+<summary>Preview Sandbox &amp; Character Pose Test</summary>
+
+| Sandbox Test | Character Pose Test |
+| :---: | :---: |
+| ![Sandbox Test Contact Sheet](projects/00-sandbox-test/out/contact-sheet.png) | ![Character Pose Test Contact Sheet](projects/00-character-pose-test/out/contact-sheet.png) |
+
+</details>
+
+---
+
 ## 1. Struktur Folder
 
 ```text

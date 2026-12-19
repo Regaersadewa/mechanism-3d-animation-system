@@ -14,8 +14,9 @@ __pycache__/
 # Local workspace state
 .active-project
 
-# Rendered outputs & generated media stems (large binaries)
-projects/*/out/
+# Rendered outputs & generated media stems (keep contact-sheet.png for README previews)
+projects/*/out/*
+!projects/*/out/contact-sheet.png
 
 # Logs & temp files
 *.log
