@@ -1,0 +1,391 @@
+{
+  "$schema_note": "Tulis file ini sebagai projects/<topik>/director.json BERSAMAAN dengan scene.js. JANGAN tulis ulang subtitles[], subtitlesStyle, duration, fps, width, height, atau outline (semua di-merge otomatis dari blueprint.auto.json oleh scripts/validate.mjs).",
+  "hookBeat": {
+    "enabled": true,
+    "start": 0.0,
+    "end": 2.6,
+    "headline": "30% FUEL ESCAPES HERE",
+    "accentWords": [
+      "30%",
+      "ESCAPES"
+    ],
+    "mode": "in_media_res_failure",
+    "rewindToSec": null,
+    "scaleHint": null
+  },
+  "hookSfx": {
+    "enabled": true,
+    "time": 0.0,
+    "type": "leak_hiss_snap",
+    "durationSec": 0.32,
+    "pan": 0.0,
+    "gain": 0.92,
+    "file": null
+  },
+  "audioTheme": "playful_pluck",
+  "bgm": {
+    "mode": "auto",
+    "file": null,
+    "startOffsetSec": 0.0,
+    "loop": true,
+    "targetLufs": -24.0,
+    "volumeDb": 0.0,
+    "voDuckDb": -10.0,
+    "presenceCarveDb": -4.5,
+    "respectSilenceDrops": true,
+    "blendScoreGain": 0.3
+  },
+  "audioStates": [
+    {
+      "start": 0.0,
+      "end": 4.0,
+      "state": "fault"
+    },
+    {
+      "start": 4.0,
+      "end": 6.8,
+      "state": "neutral"
+    },
+    {
+      "start": 7.5,
+      "end": 10.0,
+      "state": "solved"
+    }
+  ],
+  "silenceDrops": [
+    {
+      "start": 6.8,
+      "end": 7.5,
+      "floorDb": -42
+    }
+  ],
+  "ending": {
+    "mode": "seamless_loop",
+    "loopMatchPose": true,
+    "loopPhaseCycles": 4,
+    "loopCloseStartSec": 9.2,
+    "loopTailFoldSec": 0.08
+  },
+  "theme": "drafting_paper",
+  "staging": {
+    "enabled": true,
+    "preset": "auto",
+    "props": true
+  },
+  "background": {
+    "style": "drafting_grid",
+    "patternOpacity": 0.24,
+    "patternScale": 54,
+    "spotStrength": 0.14,
+    "vignette": 0.2,
+    "grain": 0.022,
+    "parallax": 0.14,
+    "frame": true
+  },
+  "palette": {
+    "materials": {
+      "frameAlloy": "#C2C7CE",
+      "darkSteel": "#545B66",
+      "machinedSteel": "#8C949F",
+      "brassHardware": "#CCA95C"
+    }
+  },
+  "systems": {
+    "energy": "Premix Charge",
+    "transmission": "Piston & Crank",
+    "control": "Ports & Valve",
+    "accent": "Failure Point"
+  },
+  "masterClock": [
+    {
+      "t": 0.0,
+      "speed": 1.0
+    },
+    {
+      "t": 2.6,
+      "speed": 0.25
+    },
+    {
+      "t": 7.5,
+      "speed": 1.0
+    },
+    {
+      "t": 10.0,
+      "speed": 1.0
+    }
+  ],
+  "cameraKeys": [
+    {
+      "t": 0.0,
+      "pos": [
+        0.0,
+        1.4,
+        9.2
+      ],
+      "target": [
+        0.0,
+        0.8,
+        0.0
+      ],
+      "vScale": 2.10,
+      "ease": "punch_in"
+    },
+    {
+      "t": 3.0,
+      "pos": [
+        3.2,
+        1.8,
+        7.4
+      ],
+      "target": [
+        0.0,
+        0.9,
+        0.0
+      ],
+      "vScale": 2.05,
+      "ease": "smooth"
+    },
+    {
+      "t": 10.0,
+      "pos": [
+        0.0,
+        1.4,
+        9.2
+      ],
+      "target": [
+        0.0,
+        0.8,
+        0.0
+      ],
+      "vScale": 2.10
+    }
+  ],
+  "cameraShakes": [
+    {
+      "t": 0.0,
+      "duration": 0.22,
+      "intensity": 0.07,
+      "freq": 36
+    }
+  ],
+  "sectionCuts": [
+    {
+      "start": 2.6,
+      "end": 9.2,
+      "rampSec": 0.6,
+      "mode": "plane",
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "offsetOpen": 0.05,
+      "offsetClosed": 3.5
+    }
+  ],
+  "dyeEvents": [
+    {
+      "system": "transmission",
+      "origin": [
+        0.0,
+        0.8,
+        0.0
+      ],
+      "start": 3.4,
+      "duration": 1.2,
+      "maxRadius": 8.0,
+      "end": 9.2
+    }
+  ],
+  "explodeLayers": [
+    {
+      "layer": "topCap",
+      "start": 5.0,
+      "end": 6.6,
+      "rampSec": 0.45,
+      "offset": [
+        0,
+        1.4,
+        0
+      ]
+    }
+  ],
+  "focusModes": [
+    {
+      "start": 6.8,
+      "end": 8.6,
+      "rampSec": 0.35,
+      "keepSystems": [
+        "accent",
+        "transmission"
+      ]
+    }
+  ],
+  "characters": {
+    "askerId": "asker_base",
+    "leo": [
+      {
+        "start": 0.0,
+        "end": 2.6,
+        "mode": "normal",
+        "anchor": "floor_left",
+        "attach": "static_perch",
+        "pose": "explaining",
+        "eye": "neutral",
+        "facing": "right",
+        "worldHeight": 1.75
+      },
+      {
+        "start": 2.6,
+        "end": 3.1,
+        "mode": "dive_in",
+        "fromAnchor": "floor_left",
+        "toAnchor": "cutaway_rim",
+        "pose": "hop",
+        "eye": "wide",
+        "facing": "right",
+        "hopArcHeight": 0.9,
+        "fromWorldHeight": 1.75,
+        "toScreenHeightPct": 0.18
+      },
+      {
+        "start": 3.1,
+        "end": 9.0,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "static_perch",
+        "pose": "pointing",
+        "eye": "neutral",
+        "facing": "left",
+        "screenHeightPct": 0.18
+      }
+    ],
+    "asker": [
+      {
+        "start": 0.0,
+        "end": 2.6,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "surprised",
+        "facing": "left",
+        "worldHeight": 1.72
+      },
+      {
+        "start": 4.2,
+        "end": 5.4,
+        "mode": "peek_in",
+        "corner": "top_right",
+        "pose": "confused"
+      }
+    ]
+  },
+  "figHeaders": [
+    {
+      "start": 2.6,
+      "end": 9.2,
+      "text": "FIG. 1 · INSIDE THE MECHANISM · SHOWN AT 1/4 SPEED"
+    }
+  ],
+  "topCards": [
+    {
+      "start": 2.8,
+      "end": 5.2,
+      "variant": "fact",
+      "icon": "no_spark",
+      "eyebrow": "MECHANICAL FACT",
+      "title": "ZERO ELECTRONICS INSIDE",
+      "pills": [
+        "PURE PRESSURE",
+        "MECHANICAL TRIP"
+      ],
+      "system": "accent",
+      "sfx": "card_stamp",
+      "sfxGain": 0.48
+    }
+  ],
+  "labels": [
+    {
+      "id": "main-part",
+      "anchor": "piston_crown",
+      "title": "PISTON CROWN",
+      "line": "Rides straight through the port window",
+      "system": "accent",
+      "start": 3.4,
+      "dimAt": 6.2,
+      "end": 8.8,
+      "pinPos": [
+        0.72,
+        0.28
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "start": 7.6,
+      "end": 9.0,
+      "value": "200× / sec",
+      "note": "12,000 RPM",
+      "align": "center",
+      "topPct": 6.5,
+      "fontSizePx": 116
+    }
+  ],
+  "gauges": [
+    {
+      "id": "rpm-dial",
+      "type": "dial",
+      "metricKey": "camAngleDeg",
+      "label": "CAM ANGLE",
+      "unit": "°",
+      "min": 0,
+      "max": 90,
+      "start": 2.6,
+      "end": 9.2,
+      "corner": "top_right",
+      "system": "accent",
+      "decimals": 0
+    }
+  ],
+  "titleBlock": {
+    "title": "MECHANISM TITLE",
+    "subtitle": "SHORT SUBTITLE",
+    "rows": []
+  },
+  "emphasisWords": [
+    "slips",
+    "sensor"
+  ],
+  "sfx": [
+    {
+      "t": 2.6,
+      "type": "cut_swish",
+      "pan": 0.0,
+      "gain": 0.6,
+      "file": null
+    },
+    {
+      "t": 2.8,
+      "type": "pop_shrink",
+      "pan": -0.2,
+      "gain": 0.7
+    },
+    {
+      "t": 7.5,
+      "type": "lock_chime",
+      "pan": 0.0,
+      "gain": 0.8
+    }
+  ],
+  "gridAuditTimes": [
+    0.2,
+    2.85,
+    3.6,
+    4.6,
+    5.8,
+    6.4,
+    7.8,
+    8.6,
+    9.85
+  ]
+}

@@ -1,0 +1,453 @@
+{
+  "title": "00-character-pose-test",
+  "duration": 20.0,
+  "fps": 24,
+  "width": 1080,
+  "height": 1920,
+  "trueCenter": true,
+  "hasVoiceover": false,
+  "paletteMode": "real_life",
+  "hookBeat": {
+    "enabled": false,
+    "start": 0.0,
+    "end": 0.0,
+    "headline": "",
+    "accentWords": []
+  },
+  "ending": {
+    "mode": "title_block",
+    "titleBlockStart": 19.8
+  },
+  "palette": {
+    "ground": "#F3F0EA",
+    "neutral": "#D6D2CA",
+    "ink": "#25282D",
+    "energy": "#E6B94F",
+    "transmission": "#79B09F",
+    "control": "#8A97D4",
+    "accent": "#E8472A",
+    "materials": {
+      "frameAlloy": "#C2C7CE",
+      "darkSteel": "#545B66",
+      "machinedSteel": "#8C949F",
+      "brassHardware": "#CCA95C"
+    }
+  },
+  "camera": {
+    "fov": 38,
+    "near": 0.2,
+    "far": 65.0,
+    "verticalDistanceScale": 2.0
+  },
+  "outline": {
+    "ssScale": 2.0,
+    "widthPx": 1.2,
+    "darkenFactor": 0.52,
+    "inkMix": 0.28,
+    "depthThresholdUnits": 0.12,
+    "depthRelScale": 0.015,
+    "normalThreshold": 0.28
+  },
+  "masterClock": [
+    {
+      "t": 0.0,
+      "speed": 1.0
+    },
+    {
+      "t": 20.0,
+      "speed": 1.0
+    }
+  ],
+  "cameraKeys": [
+    {
+      "t": 0.0,
+      "pos": [
+        0.0,
+        1.45,
+        10.6
+      ],
+      "target": [
+        0.0,
+        1.05,
+        0.0
+      ],
+      "vScale": 2.0
+    },
+    {
+      "t": 8.0,
+      "pos": [
+        0.5,
+        1.50,
+        10.4
+      ],
+      "target": [
+        0.0,
+        1.08,
+        0.0
+      ],
+      "vScale": 2.0
+    },
+    {
+      "t": 15.0,
+      "pos": [
+        -0.4,
+        1.55,
+        10.0
+      ],
+      "target": [
+        0.0,
+        1.15,
+        0.0
+      ],
+      "vScale": 2.0
+    },
+    {
+      "t": 20.0,
+      "pos": [
+        0.0,
+        1.45,
+        10.6
+      ],
+      "target": [
+        0.0,
+        1.05,
+        0.0
+      ],
+      "vScale": 2.0
+    }
+  ],
+  "sectionCuts": [],
+  "dyeEvents": [],
+  "explodeLayers": [],
+  "focusModes": [],
+  "characters": {
+    "leo": [
+      {
+        "start": 0.0,
+        "end": 2.0,
+        "mode": "normal",
+        "anchor": "floor_left",
+        "attach": "static_perch",
+        "pose": "idle",
+        "eye": "neutral",
+        "facing": "right",
+        "worldHeight": 1.78
+      },
+      {
+        "start": 2.0,
+        "end": 4.0,
+        "mode": "normal",
+        "anchor": "floor_left",
+        "attach": "static_perch",
+        "pose": "pointing",
+        "eye": "neutral",
+        "facing": "right",
+        "worldHeight": 1.78
+      },
+      {
+        "start": 4.0,
+        "end": 6.0,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "explaining",
+        "eye": "neutral",
+        "facing": "left",
+        "worldHeight": 1.78,
+        "hopFromPrevSec": 0.35,
+        "hopArcHeight": 0.6
+      },
+      {
+        "start": 6.0,
+        "end": 8.0,
+        "mode": "normal",
+        "anchor": "floor_left",
+        "attach": "static_perch",
+        "pose": "nerdy_hype",
+        "eye": "wide",
+        "facing": "right",
+        "worldHeight": 1.78,
+        "hopFromPrevSec": 0.35,
+        "hopArcHeight": 0.6
+      },
+      {
+        "start": 8.0,
+        "end": 10.0,
+        "mode": "normal",
+        "anchor": "floor_center",
+        "attach": "static_perch",
+        "pose": "panic",
+        "eye": "wide",
+        "facing": "right",
+        "worldHeight": 1.78,
+        "hopFromPrevSec": 0.3,
+        "hopArcHeight": 0.55
+      },
+      {
+        "start": 10.0,
+        "end": 12.0,
+        "mode": "normal",
+        "anchor": "floor_left",
+        "attach": "static_perch",
+        "pose": "thinking",
+        "eye": "squint",
+        "facing": "right",
+        "worldHeight": 1.78
+      },
+      {
+        "start": 12.0,
+        "end": 14.0,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "facepalm",
+        "eye": "blink",
+        "facing": "left",
+        "worldHeight": 1.78
+      },
+      {
+        "start": 14.0,
+        "end": 15.2,
+        "mode": "dive_in",
+        "fromAnchor": "floor_right",
+        "toAnchor": "ledge_top",
+        "pose": "hop",
+        "eye": "wide",
+        "facing": "right",
+        "hopArcHeight": 0.95,
+        "fromWorldHeight": 1.78,
+        "toScreenHeightPct": 0.19
+      },
+      {
+        "start": 15.2,
+        "end": 17.6,
+        "mode": "miniature",
+        "anchor": "ride_platform",
+        "attach": "dynamic_ride",
+        "pose": "holding_on",
+        "eye": "squint",
+        "facing": "right",
+        "screenHeightPct": 0.19
+      },
+      {
+        "start": 17.6,
+        "end": 20.0,
+        "mode": "normal",
+        "anchor": "ledge_peek",
+        "attach": "static_perch",
+        "pose": "peeking",
+        "eye": "neutral",
+        "facing": "right",
+        "worldHeight": 1.85
+      }
+    ],
+    "asker": [
+      {
+        "start": 0.0,
+        "end": 2.0,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "confused",
+        "facing": "left",
+        "worldHeight": 1.76
+      },
+      {
+        "start": 2.0,
+        "end": 4.0,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "surprised",
+        "facing": "left",
+        "worldHeight": 1.76
+      },
+      {
+        "start": 4.0,
+        "end": 6.0,
+        "mode": "normal",
+        "anchor": "floor_left",
+        "attach": "static_perch",
+        "pose": "skeptical",
+        "facing": "right",
+        "worldHeight": 1.76,
+        "hopFromPrevSec": 0.35,
+        "hopArcHeight": 0.55
+      },
+      {
+        "start": 6.0,
+        "end": 8.0,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "aha",
+        "facing": "left",
+        "worldHeight": 1.76
+      },
+      {
+        "start": 8.2,
+        "end": 9.8,
+        "mode": "peek_in",
+        "corner": "top_right",
+        "pose": "confused"
+      },
+      {
+        "start": 10.2,
+        "end": 11.8,
+        "mode": "peek_in",
+        "corner": "top_right",
+        "pose": "surprised"
+      },
+      {
+        "start": 12.2,
+        "end": 13.8,
+        "mode": "peek_in",
+        "corner": "top_left",
+        "pose": "skeptical"
+      },
+      {
+        "start": 15.4,
+        "end": 17.4,
+        "mode": "peek_in",
+        "corner": "top_right",
+        "pose": "aha"
+      },
+      {
+        "start": 17.6,
+        "end": 20.0,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "idle",
+        "facing": "left",
+        "worldHeight": 1.76
+      }
+    ]
+  },
+  "figHeaders": [
+    {
+      "start": 0.0,
+      "end": 1.95,
+      "text": "TEST 01 · LEO IDLE + ASKER CONFUSED"
+    },
+    {
+      "start": 2.0,
+      "end": 3.95,
+      "text": "TEST 02 · LEO POINTING + ASKER SURPRISED"
+    },
+    {
+      "start": 4.0,
+      "end": 5.95,
+      "text": "TEST 03 · FLIP 180 · LEO EXPLAINING + ASKER SKEPTICAL"
+    },
+    {
+      "start": 6.0,
+      "end": 7.95,
+      "text": "TEST 04 · LEO NERDY HYPE (WIDE) + ASKER AHA"
+    },
+    {
+      "start": 8.0,
+      "end": 9.95,
+      "text": "TEST 05 · LEO PANIC + PEEK-IN CONFUSED"
+    },
+    {
+      "start": 10.0,
+      "end": 11.95,
+      "text": "TEST 06 · LEO THINKING (SQUINT) + PEEK-IN SURPRISED"
+    },
+    {
+      "start": 12.0,
+      "end": 13.95,
+      "text": "TEST 07 · LEO FACEPALM (BLINK) + PEEK-IN SKEPTICAL (LEFT)"
+    },
+    {
+      "start": 14.0,
+      "end": 15.15,
+      "text": "TEST 08 · DIVE-IN HOP (NORMAL -> MINIATURE)"
+    },
+    {
+      "start": 15.2,
+      "end": 17.55,
+      "text": "TEST 09 · LEO HOLDING ON (DYNAMIC RIDE) + PEEK-IN AHA"
+    },
+    {
+      "start": 17.6,
+      "end": 19.95,
+      "text": "TEST 10 · LEO PEEKING OVER LEDGE + ASKER IDLE"
+    }
+  ],
+  "labels": [],
+  "comparisons": [],
+  "titleBlock": {
+    "title": "CHARACTER CONSISTENCY AUDIT",
+    "subtitle": "LEO (10 POSES) + ASKER (6 POSES)",
+    "rows": []
+  },
+  "subtitles": [
+    {
+      "speaker": "leo",
+      "start": 0.3,
+      "end": 1.8,
+      "words": [
+        {
+          "w": "Idle",
+          "s": 0.3,
+          "e": 0.7
+        },
+        {
+          "w": "baseline",
+          "s": 0.7,
+          "e": 1.25,
+          "emphasis": true
+        },
+        {
+          "w": "check.",
+          "s": 1.25,
+          "e": 1.8
+        }
+      ]
+    },
+    {
+      "speaker": "asker",
+      "start": 8.4,
+      "end": 9.6,
+      "words": [
+        {
+          "w": "Peek-in",
+          "s": 8.4,
+          "e": 9.0,
+          "emphasis": true
+        },
+        {
+          "w": "lip-sync!",
+          "s": 9.0,
+          "e": 9.6
+        }
+      ]
+    }
+  ],
+  "subtitlesStyle": {
+    "bottomPct": 11,
+    "sideMarginPx": 56,
+    "fontFamily": "Inter",
+    "fontSizePx": 52,
+    "minFontSizePx": 44,
+    "fontWeight": 700,
+    "lineHeight": 1.24,
+    "textColor": "#25282D",
+    "activeColor": "#E8472A",
+    "gapY": 10,
+    "gapX": 20
+  },
+  "gridAuditTimes": [
+    0.5,
+    2.7,
+    4.8,
+    6.9,
+    8.9,
+    11.0,
+    13.0,
+    14.6,
+    16.6
+  ]
+}

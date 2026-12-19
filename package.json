@@ -1,0 +1,29 @@
+  {
+    "name": "animation-mechanism",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "description": "Shared-engine 9:16 3D Color-Coded Mechanism + 2D Cutout Character pipeline",
+    "scripts": {
+      "status": "node scripts/work.mjs status",
+      "use": "node scripts/work.mjs use",
+      "init-batch": "node scripts/init_batch.mjs",
+      "prep": ".venv\\Scripts\\python.exe scripts/prep.py",
+      "validate": "node scripts/validate.mjs",
+      "check": "node scripts/work.mjs check",
+      "preview": "node scripts/work.mjs preview",
+      "render-one": "node scripts/work.mjs render-one",
+      "render-batch": "node scripts/work.mjs render-batch",
+      "dev": "node scripts/dev.mjs",
+      "grid": "node scripts/preview-grid.mjs",
+      "render": "node scripts/render.mjs",
+      "mix": "node scripts/mix_audio.mjs",
+      "placeholders": ".venv\\Scripts\\python.exe scripts/gen_placeholders.py"
+    },
+    "dependencies": {
+      "three": "^0.170.0"
+    },
+    "devDependencies": {
+      "playwright": "^1.49.0"
+    }
+  }

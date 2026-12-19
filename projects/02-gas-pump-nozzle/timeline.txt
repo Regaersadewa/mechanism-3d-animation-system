@@ -1,0 +1,62 @@
+PROJECT: 02-gas-pump-nozzle
+AUDIO_DURATION: 60.38s | LOCKED_VIDEO_DURATION: 60.79s (1459 frames @ 24 fps)
+
+=== DIALOGUE TIMELINE (Use these exact seconds for director.json) ===
+[ 0.00s -  1.43s] ASKER | Whoa, that handle just
+[ 1.44s -  2.62s] ASKER | slammed itself shut.
+[ 2.90s -  3.77s] ASKER | Is there a sensor
+[ 3.78s -  5.14s] ASKER | wired into the spout?
+[ 5.32s -  6.52s] LEO   | Zero electronics.
+[ 6.90s -  7.67s] LEO   | You don't want electric
+[ 7.68s -  9.04s] LEO   | sparks anywhere near
+[ 9.06s -  9.82s] LEO   | gasoline.
+[10.56s - 11.69s] LEO   | Let's slice the nozzle
+[11.70s - 12.46s] LEO   | open.
+[12.94s - 13.80s] LEO   | Look at this tiny
+[13.82s - 15.11s] LEO   | tube running to the
+[15.12s - 15.92s] LEO   | spout tip.
+[16.50s - 17.73s] LEO   | As fuel rushes through
+[17.74s - 19.04s] LEO   | a narrow choke point,
+[19.12s - 20.18s] LEO   | it creates suction.
+[20.66s - 22.11s] LEO   | Normally, fresh air flows
+[22.12s - 23.52s] LEO   | freely up that tube,
+[23.68s - 25.07s] LEO   | so this rubber diaphragm
+[25.08s - 26.29s] LEO   | stays completely relaxed.
+[26.30s - 27.20s] ASKER | Wait,
+[27.40s - 28.59s] ASKER | how does a tiny
+[28.60s - 30.02s] ASKER | air hole slam a
+[30.04s - 31.06s] ASKER | steel trigger?
+[31.38s - 32.56s] LEO   | Watch what happens when
+[32.58s - 34.47s] LEO   | fuel finally reaches the
+[34.48s - 35.97s] LEO   | tip and plugs that
+[35.98s - 37.70s] LEO   | three-millimeter hole.
+[38.42s - 40.05s] LEO   | No more air gets
+[40.06s - 40.56s] LEO   | in.
+[41.54s - 43.41s] LEO   | Instantly, that suction
+[43.42s - 45.06s] LEO   | turns into a vacuum
+[45.08s - 47.06s] LEO   | and yanks the diaphragm
+[47.08s - 47.66s] LEO   | upward.
+[48.12s - 50.01s] LEO   | That tiny tug drops
+[50.02s - 51.50s] LEO   | one locking pin,
+[51.84s - 53.01s] LEO   | unhooks your handle,
+[53.02s - 54.74s] LEO   | and slams the main
+[54.76s - 55.90s] LEO   | valve closed.
+[56.30s - 58.06s] LEO   | Pure air pressure,
+[58.28s - 59.52s] LEO   | not a single wire
+[59.54s - 60.38s] LEO   | in sight.
+
+=== DETECTED PAUSES (>= 0.40s — ideal for silenceDrops / Dive-In / Cutaway) ===
+   2.46s ->  2.90s  (0.44s gap)
+   6.36s ->  6.90s  (0.54s gap)
+   9.66s -> 10.56s  (0.90s gap)
+  12.30s -> 12.94s  (0.64s gap)
+  15.76s -> 16.50s  (0.74s gap)
+  20.02s -> 20.66s  (0.64s gap)
+  30.90s -> 31.38s  (0.48s gap)
+  37.54s -> 38.42s  (0.88s gap)
+  40.40s -> 41.54s  (1.14s gap)
+  47.50s -> 48.12s  (0.62s gap)
+  51.34s -> 51.84s  (0.50s gap)
+  55.74s -> 56.30s  (0.56s gap)
+
+SUGGESTED gridAuditTimes: [0.25, 7.79, 15.33, 22.88, 30.42, 37.96, 45.5, 53.05, 60.59]

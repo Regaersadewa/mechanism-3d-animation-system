@@ -1,0 +1,16 @@
+[ASKER | mildly anxious everyday reaction, natural conversational pace]
+Hey, I flushed ten seconds ago and water is still pouring in. Is this thing about to flood the floor?
+
+[LEO | calm curious workshop friend, close-mic warmth, dry conversational pace]
+Relax, it knows the exact millimeter to stop. Let's slice the porcelain tank open. When you hit the handle, a chain yanks that rubber flapper off the drain. As water dumps out, this hollow float drops with it, opening the fresh inlet valve.
+
+[ASKER | skeptical curious interruption, casual tone]
+Wait, why doesn't that rubber flap just sink right back down?
+
+[LEO | understated amused tone, relaxed rhythm]
+Because it's hollow underneath. <chuckle> Trapped air floats it open until the tank empties and slams it shut. Now watch the refill push my float arm back up.
+
+[pause 0.8s]
+
+[LEO | calm steady cadence, warm satisfaction on the payoff]
+Right at the waterline, buoyancy gives this brass lever enough leverage to pinch the supply valve dead shut. Two trapped air bubbles, zero electronics, and a completely dry floor.

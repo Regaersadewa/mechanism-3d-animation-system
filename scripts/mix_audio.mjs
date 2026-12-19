@@ -1,0 +1,344 @@
+// scripts/mix_audio.mjs
+// Broadcast-grade audio stem generator, custom/procedural BGM remixer,
+// dynamic loudness leveling (LUFS pre-norm + vocal EQ carve + VO/SFX sidechain ducking
+// + silenceDrops automation), and final -14.0 LUFS mastering (TP <= -1.0 dB).
+//
+// Usage:
+//   npm run mix -- --project=02-gas-pump-nozzle
+//   npm run mix -- --project=02-gas-pump-nozzle --bgm=my_track.mp3
+//   npm run mix -- --project=02-gas-pump-nozzle --bgm=my_track.mp3 --bgm-mode=blend --bgm-db=-2
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { ROOT, resolveProject, ensureBlueprintCompiled } from './resolve_project.mjs';
+
+const args = process.argv.slice(2);
+const project = resolveProject(args);
+if (!ensureBlueprintCompiled(project)) process.exit(1);
+
+function getArgValue(prefix) {
+  const hit = args.find((a) => a.startsWith(prefix));
+  return hit ? hit.slice(prefix.length).trim() : null;
+}
+
+const cliBgmFile = getArgValue('--bgm=');
+const cliBgmMode = getArgValue('--bgm-mode=');
+const cliBgmDb = getArgValue('--bgm-db=');
+
+const projDir = path.join(ROOT, 'projects', project);
+const bpPath = path.join(projDir, 'blueprint.json');
+const outDir = path.join(projDir, 'out');
+const stemsDir = path.join(outDir, 'stems');
+fs.mkdirSync(stemsDir, { recursive: true });
+
+if (!fs.existsSync(bpPath)) {
+  console.error(`[mix_audio] Missing blueprint.json: ${bpPath}`);
+  process.exit(1);
+}
+
+const bp = JSON.parse(fs.readFileSync(bpPath, 'utf-8'));
+const duration = Math.max(0.5, Number(bp.duration || 10.0));
+
+function hasNonEmptyFile(filePath) {
+  try {
+    return Boolean(filePath) && fs.existsSync(filePath) && fs.statSync(filePath).size > 0;
+  } catch {
+    return false;
+  }
+}
+
+function clamp(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function runFfmpeg(ffArgs, label) {
+  const res = spawnSync('ffmpeg', ffArgs, { stdio: 'pipe', encoding: 'utf-8' });
+  if (res.status !== 0) {
+    console.error(`[mix_audio] FFmpeg ${label} failed:\n`, res.stderr);
+    process.exit(1);
+  }
+  return res;
+}
+
+// 1. Run generate_audio.py via local .venv Python (fallback to system python)
+const venvPy = path.join(ROOT, '.venv', 'Scripts', 'python.exe');
+const pyBin = fs.existsSync(venvPy) ? venvPy : 'python';
+
+const genRes = spawnSync(pyBin, [path.join(ROOT, 'scripts', 'generate_audio.py'), `--project=${project}`], {
+  stdio: 'inherit'
+});
+if (genRes.status !== 0) {
+  console.error('[mix_audio] generate_audio.py failed');
+  process.exit(1);
+}
+
+const sfxWav = path.join(stemsDir, 'sfx.wav');
+const scoreWav = path.join(stemsDir, 'score.wav');
+
+// 2. Detect optional VO (dual-stem Leo+Asker OR single audio.wav / audio.mp3)
+const leoWav = path.join(projDir, 'audio_leo.wav');
+const askerWav = path.join(projDir, 'audio_asker.wav');
+const singleVo = ['audio.wav', 'audio.mp3', 'audio.m4a', 'audio.flac', 'audio.ogg']
+  .map((f) => path.join(projDir, f))
+  .find((p) => hasNonEmptyFile(p));
+
+let voInput = null;
+if (hasNonEmptyFile(leoWav) && hasNonEmptyFile(askerWav)) {
+  const combinedVo = path.join(stemsDir, 'vo_combined.wav');
+  runFfmpeg(
+    [
+      '-y',
+      '-i', leoWav,
+      '-i', askerWav,
+      '-filter_complex', `[0:a][1:a]amix=inputs=2:duration=longest:normalize=0,apad=whole_dur=${duration},atrim=0:${duration}[vo]`,
+      '-map', '[vo]',
+      '-ar', '48000',
+      '-ac', '2',
+      combinedVo
+    ],
+    'VO dual-stem combine'
+  );
+  voInput = combinedVo;
+} else if (hasNonEmptyFile(leoWav)) {
+  voInput = leoWav;
+} else if (singleVo) {
+  voInput = singleVo;
+}
+
+// 3. Resolve BGM config (director.json `bgm` + CLI overrides + auto file discovery)
+const rawBgm = bp.bgm;
+const bgmCfg = typeof rawBgm === 'string'
+  ? { file: rawBgm }
+  : (rawBgm && typeof rawBgm === 'object' ? { ...rawBgm } : {});
+
+if (cliBgmFile) bgmCfg.file = cliBgmFile;
+if (cliBgmMode) bgmCfg.mode = cliBgmMode;
+if (cliBgmDb !== null && Number.isFinite(Number(cliBgmDb))) bgmCfg.volumeDb = Number(cliBgmDb);
+
+const requestedMode = String(bgmCfg.mode || 'auto').trim().toLowerCase();
+
+function resolveBgmFilePath(explicitFile) {
+  if (explicitFile) {
+    const candidates = [
+      path.isAbsolute(explicitFile) ? explicitFile : null,
+      path.join(projDir, explicitFile),
+      path.join(projDir, 'assets', explicitFile),
+      path.join(projDir, 'assets', 'bgm', explicitFile),
+      path.join(ROOT, 'assets', 'bgm', explicitFile),
+      path.join(ROOT, explicitFile)
+    ].filter(Boolean);
+    const found = candidates.find((p) => hasNonEmptyFile(p));
+    if (found) return found;
+    console.warn(`[mix_audio] Specified BGM file not found ("${explicitFile}"); falling back to procedural score.`);
+    return null;
+  }
+
+  // Zero-config auto-discovery inside projects/<SLUG>/ (and projects/<SLUG>/assets/bgm/)
+  const autoNames = [
+    'bgm.wav', 'bgm.mp3', 'bgm.m4a', 'bgm.flac', 'bgm.ogg',
+    'custom_bgm.wav', 'custom_bgm.mp3', 'custom_bgm.m4a', 'custom_bgm.flac', 'custom_bgm.ogg'
+  ];
+  for (const name of autoNames) {
+    const p1 = path.join(projDir, name);
+    if (hasNonEmptyFile(p1)) return p1;
+    const p2 = path.join(projDir, 'assets', 'bgm', name);
+    if (hasNonEmptyFile(p2)) return p2;
+  }
+  return null;
+}
+
+const discoveredBgm = requestedMode === 'procedural' ? null : resolveBgmFilePath(bgmCfg.file || null);
+let effectiveMode = 'procedural';
+if (discoveredBgm) {
+  effectiveMode = requestedMode === 'blend' ? 'blend' : 'custom';
+} else if (requestedMode === 'custom') {
+  console.warn(`[mix_audio] bgm.mode="custom" requested, but no BGM audio file found; using procedural score.`);
+}
+
+// Calibrated loudness & dynamic ducking defaults (VO-present vs VO-absent)
+const hasVo = Boolean(voInput);
+const targetBgmLufs = clamp(
+  Number.isFinite(Number(bgmCfg.targetLufs)) ? Number(bgmCfg.targetLufs) : (hasVo ? -24.0 : -18.5),
+  -36.0,
+  -12.0
+);
+const bgmTrimDb = clamp(Number(bgmCfg.volumeDb ?? 0.0), -24.0, 12.0);
+const voDuckDb = clamp(Number(bgmCfg.voDuckDb ?? -10.0), -24.0, 0.0);
+const presenceCarveDb = clamp(Number(bgmCfg.presenceCarveDb ?? (hasVo ? -4.5 : 0.0)), -12.0, 0.0);
+const startOffsetSec = Math.max(0.0, Number(bgmCfg.startOffsetSec ?? 0.0));
+const shouldLoop = bgmCfg.loop !== false;
+const isSeamlessLoop = bp.ending?.mode === 'seamless_loop';
+const fadeInSec = clamp(Number(bgmCfg.fadeInSec ?? (bp.hookBeat?.enabled ? 0.12 : 0.35)), 0.0, 4.0);
+const fadeOutSec = clamp(Number(bgmCfg.fadeOutSec ?? (isSeamlessLoop ? 0.12 : 0.90)), 0.0, 5.0);
+const respectSilenceDrops = bgmCfg.respectSilenceDrops !== false;
+const blendScoreGain = clamp(Number(bgmCfg.blendScoreGain ?? 0.30), 0.05, 1.0);
+
+// Build FFmpeg piecewise volume expression for silenceDrops[] + subtle audioStates[] breathing
+function buildDynamicEnvelopeExpr() {
+  const terms = [];
+
+  if (respectSilenceDrops && Array.isArray(bp.silenceDrops)) {
+    for (const sd of bp.silenceDrops) {
+      const s0 = Math.max(0, Number(sd.start ?? 0));
+      const s1 = Math.min(duration, Number(sd.end ?? 0));
+      if (s1 <= s0 + 0.02) continue;
+      const floorDb = clamp(Number(sd.floorDb ?? -40), -60, -3);
+      const floorLin = Math.pow(10, floorDb / 20);
+      const ramp = Math.min(0.08, (s1 - s0) / 3);
+      const rInEnd = s0 + ramp;
+      const rOutStart = s1 - ramp;
+      // Smooth ramp down -> hold floor -> ramp back up
+      const expr =
+        `if(between(t,${s0.toFixed(3)},${s1.toFixed(3)}),` +
+        `if(lt(t,${rInEnd.toFixed(3)}),1-(1-${floorLin.toFixed(5)})*(t-${s0.toFixed(3)})/${ramp.toFixed(4)},` +
+        `if(gt(t,${rOutStart.toFixed(3)}),${floorLin.toFixed(5)}+(1-${floorLin.toFixed(5)})*(t-${rOutStart.toFixed(3)})/${ramp.toFixed(4)},` +
+        `${floorLin.toFixed(5)})),1)`;
+      terms.push(expr);
+    }
+  }
+
+  // Subtle musical dynamics across audioStates[] when using custom BGM (so payoff lifts gently)
+  if (effectiveMode !== 'procedural' && Array.isArray(bp.audioStates) && bp.audioStates.length > 0) {
+    const stateParts = [];
+    for (const st of bp.audioStates) {
+      const s0 = Math.max(0, Number(st.start ?? 0));
+      const s1 = Math.min(duration, Number(st.end ?? duration));
+      if (s1 <= s0) continue;
+      const mult = st.state === 'solved' ? 1.14 : st.state === 'neutral' ? 0.90 : 1.0;
+      if (Math.abs(mult - 1.0) > 0.001) {
+        stateParts.push(`if(between(t,${s0.toFixed(3)},${s1.toFixed(3)}),${mult.toFixed(3)},1)`);
+      }
+    }
+    if (stateParts.length > 0) {
+      terms.push(stateParts.join('*'));
+    }
+  }
+
+  return terms.length > 0 ? terms.join('*') : null;
+}
+
+// 4. Prepare loudness-leveled BGM bed stem (stems/bgm_prepared.wav)
+// Pre-normalizing BGM to targetBgmLufs guarantees consistent volume whether the source is
+// a loud -8 LUFS commercial MP3, a quiet -28 LUFS acoustic WAV, or procedural score.wav!
+const bgmPreparedWav = path.join(stemsDir, 'bgm_prepared.wav');
+const envExpr = buildDynamicEnvelopeExpr();
+
+function buildBgmPostChain() {
+  const filters = [
+    'aresample=48000',
+    'aformat=channel_layouts=stereo',
+    `apad=whole_dur=${duration.toFixed(3)}`,
+    `atrim=0:${duration.toFixed(3)}`,
+    'asetpts=PTS-STARTPTS',
+    // Clear sub-bass mud below 45 Hz so dialogue & low SFX punch stay clean
+    'highpass=f=45',
+    // Pre-level BGM bed to calibrated LUFS target (prevents loud custom MP3 from overpowering VO!)
+    `loudnorm=I=${targetBgmLufs.toFixed(1)}:TP=-2.0:LRA=11`
+  ];
+
+  // Carve subtle vocal presence pocket (1.2-3.5 kHz) when VO is active
+  if (hasVo && presenceCarveDb < -0.1) {
+    filters.push(`equalizer=f=2200:t=q:w=1.1:g=${presenceCarveDb.toFixed(1)}`);
+  }
+
+  // Apply user fine volume trim (dB)
+  if (Math.abs(bgmTrimDb) > 0.05) {
+    filters.push(`volume=${bgmTrimDb.toFixed(2)}dB`);
+  }
+
+  // Apply silenceDrops & story state dynamics
+  if (envExpr) {
+    filters.push(`volume='${envExpr}':eval=frame`);
+  }
+
+  // Clean fade-in / fade-out
+  if (fadeInSec > 0.01) {
+    filters.push(`afade=t=in:st=0:d=${fadeInSec.toFixed(3)}:curve=qsin`);
+  }
+  if (fadeOutSec > 0.01 && duration > fadeOutSec + 0.1) {
+    const foStart = Math.max(0, duration - fadeOutSec);
+    filters.push(`afade=t=out:st=${foStart.toFixed(3)}:d=${fadeOutSec.toFixed(3)}:curve=qsin`);
+  }
+
+  return filters.join(',');
+}
+
+if (effectiveMode === 'custom') {
+  const ffIn = ['-y'];
+  if (shouldLoop) ffIn.push('-stream_loop', '-1');
+  if (startOffsetSec > 0.001) ffIn.push('-ss', startOffsetSec.toFixed(3));
+  ffIn.push('-i', discoveredBgm);
+  ffIn.push('-af', buildBgmPostChain(), '-ar', '48000', '-ac', '2', bgmPreparedWav);
+  runFfmpeg(ffIn, 'custom BGM prep & leveling');
+} else if (effectiveMode === 'blend') {
+  // Remix custom BGM + subtle procedural score layer, then level & shape as unified bed
+  const ffIn = ['-y'];
+  if (shouldLoop) ffIn.push('-stream_loop', '-1');
+  if (startOffsetSec > 0.001) ffIn.push('-ss', startOffsetSec.toFixed(3));
+  ffIn.push('-i', discoveredBgm, '-i', scoreWav);
+
+  const customNorm =
+    `[0:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=${duration.toFixed(3)},atrim=0:${duration.toFixed(3)},asetpts=PTS-STARTPTS,loudnorm=I=${targetBgmLufs.toFixed(1)}:TP=-2.0:LRA=11[c_bgm]`;
+  const procNorm =
+    `[1:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=${duration.toFixed(3)},atrim=0:${duration.toFixed(3)},asetpts=PTS-STARTPTS,loudnorm=I=${(targetBgmLufs - 4.0).toFixed(1)}:TP=-2.0:LRA=11,volume=${blendScoreGain.toFixed(2)}[p_bgm]`;
+  const postChain = buildBgmPostChain();
+  const fc = `${customNorm};${procNorm};[c_bgm][p_bgm]amix=inputs=2:duration=first:normalize=0,${postChain}[bgm_out]`;
+
+  ffIn.push('-filter_complex', fc, '-map', '[bgm_out]', '-ar', '48000', '-ac', '2', bgmPreparedWav);
+  runFfmpeg(ffIn, 'blend BGM + procedural score remix');
+} else {
+  // Default: procedural score.wav leveled & shaped cleanly
+  runFfmpeg(
+    ['-y', '-i', scoreWav, '-af', buildBgmPostChain(), '-ar', '48000', '-ac', '2', bgmPreparedWav],
+    'procedural score leveling'
+  );
+}
+
+// 5. Final Mix & Broadcast Mastering (-14.0 LUFS, TP <= -1.0 dB)
+// Convert voDuckDb (e.g. -10 dB) into sidechaincompress ratio + makeup discipline
+const duckRatio = clamp(1.0 + Math.abs(voDuckDb) * 0.65, 1.5, 14.0);
+const sfxGain = clamp(Number(bgmCfg.sfxGain ?? (hasVo ? 0.88 : 0.96)), 0.1, 2.0);
+const masterWav = path.join(outDir, 'master.wav');
+let ffArgs;
+
+if (hasVo) {
+  // VO-present hierarchy:
+  //   1) VO: crisp high-pass (75 Hz) + normalized to -16 LUFS anchor -> always front & center
+  //   2) SFX: clean punchy transients, feeds lightly (0.35x) into BGM sidechain key too
+  //   3) BGM: already leveled to targetBgmLufs (-24 LUFS) + vocal EQ dip + ducks dynamically under VO & big SFX
+  const filter = [
+    `[0:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=${duration.toFixed(3)},atrim=0:${duration.toFixed(3)},highpass=f=75,loudnorm=I=-16.0:TP=-1.5:LRA=9,asplit=2[vo_mix][vo_sc]`,
+    `[1:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=${duration.toFixed(3)},atrim=0:${duration.toFixed(3)},volume=${sfxGain.toFixed(2)},asplit=2[sfx_mix][sfx_sc]`,
+    `[vo_sc][sfx_sc]amix=inputs=2:duration=first:weights=1 0.35:normalize=0[duck_key]`,
+    `[2:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=${duration.toFixed(3)},atrim=0:${duration.toFixed(3)}[bgm_raw]`,
+    `[bgm_raw][duck_key]sidechaincompress=threshold=0.024:ratio=${duckRatio.toFixed(2)}:attack=14:release=280:knee=4[bgm_duck]`,
+    `[vo_mix][sfx_mix][bgm_duck]amix=inputs=3:duration=first:normalize=0,loudnorm=I=-14:TP=-1.0:LRA=11[out]`
+  ].join(';');
+
+  ffArgs = ['-y', '-i', voInput, '-i', sfxWav, '-i', bgmPreparedWav, '-filter_complex', filter, '-map', '[out]', '-ar', '48000', '-ac', '2', masterWav];
+} else {
+  // VO-absent hierarchy: SFX punches cleanly through BGM bed with light SFX sidechain ducking
+  const filter = [
+    `[0:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=${duration.toFixed(3)},atrim=0:${duration.toFixed(3)},volume=${sfxGain.toFixed(2)},asplit=2[sfx_mix][sfx_sc]`,
+    `[1:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=${duration.toFixed(3)},atrim=0:${duration.toFixed(3)}[bgm_raw]`,
+    `[bgm_raw][sfx_sc]sidechaincompress=threshold=0.04:ratio=3.2:attack=12:release=220:knee=3[bgm_duck]`,
+    `[sfx_mix][bgm_duck]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.0:LRA=11[out]`
+  ].join(';');
+
+  ffArgs = ['-y', '-i', sfxWav, '-i', bgmPreparedWav, '-filter_complex', filter, '-map', '[out]', '-ar', '48000', '-ac', '2', masterWav];
+}
+
+runFfmpeg(ffArgs, 'final mastering');
+
+const bgmDesc =
+  effectiveMode === 'custom'
+    ? `CUSTOM (${path.basename(discoveredBgm)})`
+    : effectiveMode === 'blend'
+      ? `BLEND (${path.basename(discoveredBgm)} + ${bp.audioTheme || 'procedural'})`
+      : `PROCEDURAL (${bp.audioTheme || 'default_marimba'})`;
+
+console.log(
+  `OK: Mastered -14.0 LUFS (${hasVo ? 'VO + ' : ''}SFX + BGM:${bgmDesc} | bed=${targetBgmLufs} LUFS, trim=${bgmTrimDb >= 0 ? '+' : ''}${bgmTrimDb} dB, duck=${voDuckDb} dB, carve=${presenceCarveDb} dB) -> ${masterWav}`
+);
+process.exit(0);

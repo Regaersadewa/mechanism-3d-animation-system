@@ -1,0 +1,492 @@
+{
+  "hookBeat": {
+    "enabled": true,
+    "start": 0.0,
+    "end": 3.35,
+    "headline": "SAME CLICK. OPPOSITE RESULT.",
+    "accentWords": ["SAME", "OPPOSITE"],
+    "mode": "in_media_res_failure",
+    "rewindToSec": null,
+    "scaleHint": null
+  },
+
+  "hookSfx": {
+    "enabled": true,
+    "time": 0.48,
+    "type": "click_snap",
+    "durationSec": 0.18,
+    "pan": 0.0,
+    "gain": 0.90,
+    "file": null
+  },
+
+  "audioTheme": "playful_pluck",
+
+  "audioStates": [
+    { "start": 0.0, "end": 14.8, "state": "fault" },
+    { "start": 14.8, "end": 49.36, "state": "neutral" },
+    { "start": 49.36, "end": 68.75, "state": "solved" }
+  ],
+
+  "silenceDrops": [
+    { "start": 14.25, "end": 14.80, "floorDb": -38 },
+    { "start": 48.60, "end": 49.36, "floorDb": -42 }
+  ],
+
+  "ending": {
+    "mode": "seamless_loop",
+    "loopMatchPose": true,
+    "loopPhaseCycles": 6,
+    "loopCloseStartSec": 66.8,
+    "loopTailFoldSec": 0.08
+  },
+
+  "theme": "drafting_paper",
+
+  "palette": {
+    "materials": {
+      "frameAlloy": "#C2C7CE",
+      "darkSteel": "#545B66",
+      "machinedSteel": "#8C949F",
+      "keySteel": "#D5DCE4",
+      "rubberTire": "#383D46",
+      "brassHardware": "#CCA95C",
+      "whiteCeramic": "#EEECE6"
+    }
+  },
+
+  "systems": {
+    "energy": "Return Spring",
+    "transmission": "Plunger & Ink Tip",
+    "control": "Barrel Wall Tracks",
+    "accent": "Rotary Cam"
+  },
+
+  "masterClock": [
+    { "t": 0.0, "speed": 1.0 },
+    { "t": 26.75, "speed": 0.25 },
+    { "t": 59.85, "speed": 1.0 },
+    { "t": 68.75, "speed": 1.0 }
+  ],
+
+  "cameraKeys": [
+    { "t": 0.0, "pos": [0.0, 3.05, 11.6], "target": [0.0, 2.95, 0.0], "vScale": 2.15, "ease": "smooth" },
+    { "t": 10.5, "pos": [1.8, 3.25, 11.0], "target": [0.0, 3.00, 0.0], "vScale": 2.15, "ease": "punch_in" },
+    { "t": 15.8, "pos": [2.2, 3.55, 9.4], "target": [0.0, 3.20, 0.0], "vScale": 2.15, "ease": "smooth" },
+    { "t": 21.2, "pos": [2.4, 4.25, 7.5], "target": [0.0, 3.90, 0.0], "vScale": 2.15, "ease": "smooth" },
+    { "t": 34.8, "pos": [2.1, 4.10, 7.7], "target": [0.0, 3.85, 0.0], "vScale": 2.15, "ease": "snap" },
+    { "t": 38.0, "pos": [-2.3, 3.90, 8.1], "target": [0.0, 3.60, 0.0], "vScale": 2.15, "ease": "smooth" },
+    { "t": 47.6, "pos": [-1.8, 3.95, 7.9], "target": [0.0, 3.65, 0.0], "vScale": 2.15, "ease": "punch_in" },
+    { "t": 49.6, "pos": [2.3, 4.25, 7.1], "target": [0.0, 3.85, 0.0], "vScale": 2.15, "ease": "smooth" },
+    { "t": 56.6, "pos": [2.1, 4.15, 7.3], "target": [0.0, 3.80, 0.0], "vScale": 2.15, "ease": "smooth" },
+    { "t": 58.2, "pos": [1.9, 2.95, 9.5], "target": [0.0, 2.65, 0.0], "vScale": 2.15, "ease": "smooth" },
+    { "t": 60.5, "pos": [2.0, 3.40, 8.7], "target": [0.0, 3.10, 0.0], "vScale": 2.15, "ease": "smooth" },
+    { "t": 65.5, "pos": [0.8, 3.15, 10.8], "target": [0.0, 2.95, 0.0], "vScale": 2.15, "ease": "smooth" },
+    { "t": 68.75, "pos": [0.0, 3.05, 11.6], "target": [0.0, 2.95, 0.0], "vScale": 2.15 }
+  ],
+
+  "cameraShakes": [
+    { "t": 0.48, "duration": 0.22, "intensity": 0.08, "freq": 38 },
+    { "t": 2.25, "duration": 0.20, "intensity": 0.07, "freq": 36 },
+    { "t": 5.10, "duration": 0.20, "intensity": 0.07, "freq": 36 },
+    { "t": 7.25, "duration": 0.20, "intensity": 0.07, "freq": 36 },
+    { "t": 56.20, "duration": 0.26, "intensity": 0.09, "freq": 40 },
+    { "t": 64.40, "duration": 0.22, "intensity": 0.08, "freq": 38 }
+  ],
+
+  "sectionCuts": [
+    {
+      "start": 14.8,
+      "end": 66.8,
+      "rampSec": 0.75,
+      "mode": "plane",
+      "normal": [0, 0, 1],
+      "offsetOpen": 0.04,
+      "offsetClosed": 1.45
+    }
+  ],
+
+  "dyeEvents": [
+    {
+      "system": "accent",
+      "origin": [0.0, 4.14, 0.35],
+      "start": 17.4,
+      "duration": 1.2,
+      "maxRadius": 4.5,
+      "end": 66.6
+    },
+    {
+      "system": "control",
+      "origin": [0.0, 4.22, -0.48],
+      "start": 21.2,
+      "duration": 1.3,
+      "maxRadius": 5.5,
+      "end": 66.6
+    },
+    {
+      "system": "transmission",
+      "origin": [0.0, 4.55, 0.25],
+      "start": 27.0,
+      "duration": 1.2,
+      "maxRadius": 6.5,
+      "end": 66.6
+    },
+    {
+      "system": "energy",
+      "origin": [0.0, 2.15, 0.22],
+      "start": 39.6,
+      "duration": 1.1,
+      "maxRadius": 4.0,
+      "end": 66.6
+    }
+  ],
+
+  "explodeLayers": [
+    {
+      "layer": "plunger",
+      "start": 36.4,
+      "end": 47.4,
+      "rampSec": 0.65,
+      "offset": [0, 0.72, 0]
+    }
+  ],
+
+  "focusModes": [
+    {
+      "start": 49.4,
+      "end": 58.6,
+      "rampSec": 0.40,
+      "keepSystems": ["accent", "control", "energy"]
+    }
+  ],
+
+  "characters": {
+    "askerId": "asker_female",
+    "leo": [
+      {
+        "start": 0.0,
+        "end": 8.7,
+        "mode": "normal",
+        "anchor": "floor_left",
+        "attach": "static_perch",
+        "pose": "thinking",
+        "eye": "neutral",
+        "facing": "right",
+        "worldHeight": 1.72
+      },
+      {
+        "start": 8.7,
+        "end": 15.6,
+        "mode": "normal",
+        "anchor": "floor_left",
+        "attach": "static_perch",
+        "pose": "explaining",
+        "eye": "neutral",
+        "facing": "right",
+        "worldHeight": 1.72
+      },
+      {
+        "start": 15.6,
+        "end": 16.4,
+        "mode": "dive_in",
+        "fromAnchor": "floor_left",
+        "toAnchor": "cutaway_rim",
+        "pose": "hop",
+        "eye": "wide",
+        "facing": "right",
+        "hopArcHeight": 0.95,
+        "fromWorldHeight": 1.72,
+        "toScreenHeightPct": 0.18
+      },
+      {
+        "start": 16.4,
+        "end": 26.7,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "static_perch",
+        "pose": "pointing",
+        "eye": "neutral",
+        "facing": "right",
+        "screenHeightPct": 0.18
+      },
+      {
+        "start": 26.7,
+        "end": 36.4,
+        "mode": "miniature",
+        "anchor": "plunger_ride",
+        "attach": "dynamic_ride",
+        "pose": "holding_on",
+        "eye": "wide",
+        "facing": "right",
+        "screenHeightPct": 0.17,
+        "hopFromPrevSec": 0.35,
+        "hopArcHeight": 0.45
+      },
+      {
+        "start": 36.4,
+        "end": 49.3,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "static_perch",
+        "pose": "panic",
+        "eye": "wide",
+        "facing": "right",
+        "screenHeightPct": 0.18,
+        "hopFromPrevSec": 0.35,
+        "hopArcHeight": 0.55
+      },
+      {
+        "start": 49.3,
+        "end": 59.8,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "static_perch",
+        "pose": "nerdy_hype",
+        "eye": "wide",
+        "facing": "right",
+        "screenHeightPct": 0.18
+      },
+      {
+        "start": 59.8,
+        "end": 65.8,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "static_perch",
+        "pose": "pointing",
+        "eye": "neutral",
+        "facing": "right",
+        "screenHeightPct": 0.18
+      },
+      {
+        "start": 65.8,
+        "end": 66.5,
+        "mode": "dive_in",
+        "fromAnchor": "cutaway_rim",
+        "toAnchor": "floor_left",
+        "pose": "hop",
+        "eye": "neutral",
+        "facing": "right",
+        "hopArcHeight": 0.85,
+        "fromScreenHeightPct": 0.18,
+        "toWorldHeight": 1.72
+      },
+      {
+        "start": 66.5,
+        "end": 68.75,
+        "mode": "normal",
+        "anchor": "floor_left",
+        "attach": "static_perch",
+        "pose": "explaining",
+        "eye": "neutral",
+        "facing": "right",
+        "worldHeight": 1.72
+      }
+    ],
+    "asker": [
+      {
+        "start": 0.0,
+        "end": 8.8,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "confused",
+        "facing": "left",
+        "worldHeight": 1.68
+      },
+      {
+        "start": 8.8,
+        "end": 14.8,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "skeptical",
+        "facing": "left",
+        "worldHeight": 1.68
+      },
+      {
+        "start": 30.9,
+        "end": 34.7,
+        "mode": "peek_in",
+        "corner": "top_right",
+        "pose": "confused"
+      },
+      {
+        "start": 66.5,
+        "end": 68.75,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "aha",
+        "facing": "left",
+        "worldHeight": 1.68
+      }
+    ]
+  },
+
+  "figHeaders": [
+    { "start": 14.8, "end": 26.7, "text": "FIG. 1 · CLICK PEN CUTAWAY · BARREL & ROTARY CAM" },
+    { "start": 26.7, "end": 59.8, "text": "FIG. 2 · CAM RAMP & STOP SHELF · SHOWN AT 1/4 SPEED" },
+    { "start": 59.8, "end": 66.8, "text": "FIG. 3 · SECOND CLICK · DEEP CHANNEL RETRACT" }
+  ],
+
+  "labels": [
+    {
+      "id": "rotary-cam",
+      "anchor": "rotary_cam",
+      "title": "ROTARY CAM",
+      "line": "4 ribs & 45° angled ramps",
+      "system": "accent",
+      "start": 19.2,
+      "dimAt": 26.6,
+      "end": 59.4,
+      "pinPos": [0.96, 0.36],
+      "align": "right"
+    },
+    {
+      "id": "wall-tracks",
+      "anchor": "wall_tracks",
+      "title": "WALL TRACKS",
+      "line": "Trap ribs so cam can't spin",
+      "system": "control",
+      "start": 21.4,
+      "dimAt": 29.2,
+      "end": 35.0,
+      "pinPos": [0.04, 0.54],
+      "align": "left"
+    },
+    {
+      "id": "plunger-teeth",
+      "anchor": "plunger_teeth",
+      "title": "ANGLED TEETH",
+      "line": "Shove cam past guide wall",
+      "system": "transmission",
+      "start": 27.2,
+      "dimAt": 35.2,
+      "end": 47.4,
+      "pinPos": [0.04, 0.37],
+      "align": "left"
+    },
+    {
+      "id": "return-spring",
+      "anchor": "return_spring",
+      "title": "RETURN SPRING",
+      "line": "Pushes up & twists 45°",
+      "system": "energy",
+      "start": 39.8,
+      "dimAt": 49.0,
+      "end": 57.4,
+      "pinPos": [0.96, 0.64],
+      "align": "right"
+    },
+    {
+      "id": "stop-shelf",
+      "anchor": "stop_shelf",
+      "title": "STOP SHELF",
+      "line": "Catches rib to lock tip out",
+      "system": "control",
+      "start": 53.2,
+      "dimAt": 58.6,
+      "end": 64.6,
+      "pinPos": [0.96, 0.49],
+      "align": "right"
+    }
+  ],
+
+  "comparisons": [
+    {
+      "start": 53.4,
+      "end": 58.8,
+      "value": "45° TWIST",
+      "note": "8 clicks = 1 full turn",
+      "align": "left",
+      "topPx": 98,
+      "fontSizePx": 92
+    }
+  ],
+
+  "gauges": [
+    {
+      "id": "cam-twist-dial",
+      "type": "dial",
+      "metricKey": "camStepDeg",
+      "label": "CAM TWIST",
+      "sublabel": "45° PER CLICK",
+      "unit": "°",
+      "min": 0,
+      "max": 90,
+      "start": 16.5,
+      "end": 38.0,
+      "corner": "top_right",
+      "system": "accent",
+      "decimals": 0
+    },
+    {
+      "id": "spring-load-bar",
+      "type": "bar",
+      "metricKey": "springLoadPct",
+      "label": "SPRING LOAD",
+      "sublabel": "STORED FORCE",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "start": 38.5,
+      "end": 49.2,
+      "corner": "top_right",
+      "system": "energy",
+      "decimals": 0
+    },
+    {
+      "id": "cam-twist-climax",
+      "type": "dial",
+      "metricKey": "camStepDeg",
+      "label": "CAM TWIST",
+      "sublabel": "LOCK SHELF",
+      "unit": "°",
+      "min": 0,
+      "max": 90,
+      "start": 49.4,
+      "end": 65.5,
+      "corner": "top_right",
+      "system": "accent",
+      "decimals": 0
+    }
+  ],
+
+  "titleBlock": {
+    "title": "CLICK PEN ROTARY CAM",
+    "subtitle": "HOW ONE BUTTON LOCKS & RETRACTS",
+    "rows": []
+  },
+
+  "emphasisWords": [
+    "lock",
+    "snap",
+    "switch",
+    "ramp",
+    "sideways",
+    "slice",
+    "cam",
+    "trapped",
+    "angled",
+    "slope",
+    "spring",
+    "forty-five",
+    "shelf",
+    "opposite"
+  ],
+
+  "sfx": [
+    { "t": 0.85, "type": "lock_chime", "pan": 0.0, "gain": 0.55 },
+    { "t": 2.25, "type": "click_snap", "pan": 0.0, "gain": 0.65 },
+    { "t": 5.10, "type": "lock_chime", "pan": 0.0, "gain": 0.55 },
+    { "t": 7.25, "type": "click_snap", "pan": 0.0, "gain": 0.65 },
+    { "t": 14.80, "type": "cut_swish", "pan": 0.0, "gain": 0.65 },
+    { "t": 15.70, "type": "pop_shrink", "pan": -0.2, "gain": 0.65 },
+    { "t": 39.80, "type": "spring_twang", "pan": 0.0, "gain": 0.55 },
+    { "t": 52.70, "type": "ratchet_slide", "pan": 0.0, "gain": 0.60 },
+    { "t": 56.20, "type": "lock_chime", "pan": 0.0, "gain": 0.80 },
+    { "t": 64.40, "type": "click_snap", "pan": 0.0, "gain": 0.75 }
+  ],
+
+  "gridAuditTimes": [0.25, 5.50, 15.80, 19.80, 29.50, 32.50, 41.00, 56.80, 67.80]
+}

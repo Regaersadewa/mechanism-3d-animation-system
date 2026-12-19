@@ -1,0 +1,32 @@
+# Dependencies & virtual environments
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Local workspace state
+.active-project
+
+# Rendered outputs & generated media stems (large binaries)
+projects/*/out/
+
+# Logs & temp files
+*.log
+npm-debug.log*
+.cache/
+tmp/
+temp/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

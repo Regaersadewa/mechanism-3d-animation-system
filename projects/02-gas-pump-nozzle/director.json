@@ -1,0 +1,1020 @@
+{
+  "hookBeat": {
+    "enabled": true,
+    "start": 0.0,
+    "end": 2.7,
+    "headline": "ZERO SENSORS INSIDE",
+    "accentWords": [
+      "ZERO",
+      "SENSORS"
+    ],
+    "mode": "in_media_res_failure",
+    "rewindToSec": null,
+    "scaleHint": null
+  },
+  "hookSfx": {
+    "enabled": true,
+    "time": 0.22,
+    "type": "heavy_clunk",
+    "durationSec": 0.34,
+    "pan": 0.0,
+    "gain": 0.92,
+    "file": null
+  },
+  "audioTheme": "workshop_perc",
+  "audioStates": [
+    {
+      "start": 0.0,
+      "end": 10.6,
+      "state": "fault"
+    },
+    {
+      "start": 10.6,
+      "end": 35.6,
+      "state": "neutral"
+    },
+    {
+      "start": 35.6,
+      "end": 48.2,
+      "state": "fault"
+    },
+    {
+      "start": 48.2,
+      "end": 60.79,
+      "state": "solved"
+    }
+  ],
+  "silenceDrops": [
+    {
+      "start": 40.45,
+      "end": 41.5,
+      "floorDb": -42
+    }
+  ],
+  "ending": {
+    "mode": "seamless_loop",
+    "loopMatchPose": true,
+    "loopPhaseCycles": 6,
+    "loopCloseStartSec": 59.4,
+    "loopTailFoldSec": 0.08
+  },
+  "theme": "workshop_slate",
+  "background": {
+    "style": "dot_matrix"
+  },
+  "palette": {
+    "materials": {
+      "frameAlloy": "#C8CED6",
+      "darkSteel": "#464E5A",
+      "machinedSteel": "#9AA3B0",
+      "brassHardware": "#D4AE58"
+    }
+  },
+  "systems": {
+    "energy": "Fuel & Venturi",
+    "transmission": "Trigger & Valve",
+    "control": "Air Tube & Diaphragm",
+    "accent": "Shutoff Trigger"
+  },
+  "masterClock": [
+    {
+      "t": 0.0,
+      "speed": 1.0
+    },
+    {
+      "t": 31.4,
+      "speed": 0.55
+    },
+    {
+      "t": 41.5,
+      "speed": 0.8
+    },
+    {
+      "t": 55.8,
+      "speed": 1.0
+    },
+    {
+      "t": 60.79,
+      "speed": 1.0
+    }
+  ],
+  "cameraKeys": [
+    {
+      "t": 0.0,
+      "pos": [
+        0.22,
+        0.95,
+        14.2
+      ],
+      "target": [
+        0.22,
+        0.82,
+        0.0
+      ],
+      "vScale": 3.55,
+      "ease": "punch_in"
+    },
+    {
+      "t": 2.65,
+      "pos": [
+        0.22,
+        0.95,
+        14.2
+      ],
+      "target": [
+        0.22,
+        0.82,
+        0.0
+      ],
+      "vScale": 3.55,
+      "ease": "smooth"
+    },
+    {
+      "t": 3.2,
+      "pos": [
+        0.65,
+        0.88,
+        13.2
+      ],
+      "target": [
+        0.58,
+        0.72,
+        0.0
+      ],
+      "vScale": 3.35,
+      "ease": "smooth"
+    },
+    {
+      "t": 5.35,
+      "pos": [
+        0.15,
+        0.98,
+        14.0
+      ],
+      "target": [
+        0.2,
+        0.82,
+        0.0
+      ],
+      "vScale": 3.5,
+      "ease": "smooth"
+    },
+    {
+      "t": 10.4,
+      "pos": [
+        0.15,
+        0.98,
+        14.0
+      ],
+      "target": [
+        0.2,
+        0.82,
+        0.0
+      ],
+      "vScale": 3.5,
+      "ease": "smooth"
+    },
+    {
+      "t": 11.1,
+      "pos": [
+        0.18,
+        0.96,
+        12.4
+      ],
+      "target": [
+        0.18,
+        0.86,
+        0.0
+      ],
+      "vScale": 3.1,
+      "ease": "punch_in"
+    },
+    {
+      "t": 12.45,
+      "pos": [
+        0.18,
+        0.96,
+        12.4
+      ],
+      "target": [
+        0.18,
+        0.86,
+        0.0
+      ],
+      "vScale": 3.1,
+      "ease": "smooth"
+    },
+    {
+      "t": 13.15,
+      "pos": [
+        1.25,
+        0.58,
+        8.4
+      ],
+      "target": [
+        1.22,
+        0.52,
+        0.0
+      ],
+      "vScale": 2.38,
+      "ease": "smooth"
+    },
+    {
+      "t": 15.85,
+      "pos": [
+        1.25,
+        0.58,
+        8.4
+      ],
+      "target": [
+        1.22,
+        0.52,
+        0.0
+      ],
+      "vScale": 2.38,
+      "ease": "smooth"
+    },
+    {
+      "t": 16.65,
+      "pos": [
+        0.44,
+        1.48,
+        7.8
+      ],
+      "target": [
+        0.44,
+        1.44,
+        0.0
+      ],
+      "vScale": 2.28,
+      "ease": "smooth"
+    },
+    {
+      "t": 20.1,
+      "pos": [
+        0.44,
+        1.48,
+        7.8
+      ],
+      "target": [
+        0.44,
+        1.44,
+        0.0
+      ],
+      "vScale": 2.28,
+      "ease": "smooth"
+    },
+    {
+      "t": 20.9,
+      "pos": [
+        0.85,
+        1.25,
+        9.4
+      ],
+      "target": [
+        0.82,
+        1.18,
+        0.0
+      ],
+      "vScale": 2.6,
+      "ease": "smooth"
+    },
+    {
+      "t": 23.8,
+      "pos": [
+        0.12,
+        2.15,
+        7.4
+      ],
+      "target": [
+        0.12,
+        2.08,
+        0.0
+      ],
+      "vScale": 2.3,
+      "ease": "smooth"
+    },
+    {
+      "t": 25.9,
+      "pos": [
+        0.12,
+        2.15,
+        7.4
+      ],
+      "target": [
+        0.12,
+        2.08,
+        0.0
+      ],
+      "vScale": 2.3,
+      "ease": "smooth"
+    },
+    {
+      "t": 26.55,
+      "pos": [
+        0.2,
+        0.95,
+        12.4
+      ],
+      "target": [
+        0.2,
+        0.85,
+        0.0
+      ],
+      "vScale": 3.08,
+      "ease": "smooth"
+    },
+    {
+      "t": 31.1,
+      "pos": [
+        0.2,
+        0.95,
+        12.4
+      ],
+      "target": [
+        0.2,
+        0.85,
+        0.0
+      ],
+      "vScale": 3.08,
+      "ease": "smooth"
+    },
+    {
+      "t": 31.85,
+      "pos": [
+        1.92,
+        -0.12,
+        7.6
+      ],
+      "target": [
+        1.92,
+        -0.2,
+        0.0
+      ],
+      "vScale": 2.28,
+      "ease": "smooth"
+    },
+    {
+      "t": 41.2,
+      "pos": [
+        1.98,
+        -0.16,
+        7.1
+      ],
+      "target": [
+        1.98,
+        -0.24,
+        0.0
+      ],
+      "vScale": 2.15,
+      "ease": "smooth"
+    },
+    {
+      "t": 41.75,
+      "pos": [
+        0.14,
+        2.28,
+        7.3
+      ],
+      "target": [
+        0.14,
+        2.22,
+        0.0
+      ],
+      "vScale": 2.26,
+      "ease": "punch_in"
+    },
+    {
+      "t": 47.5,
+      "pos": [
+        0.14,
+        2.32,
+        7.2
+      ],
+      "target": [
+        0.14,
+        2.26,
+        0.0
+      ],
+      "vScale": 2.24,
+      "ease": "smooth"
+    },
+    {
+      "t": 48.25,
+      "pos": [
+        -0.22,
+        0.82,
+        7.5
+      ],
+      "target": [
+        -0.22,
+        0.78,
+        0.0
+      ],
+      "vScale": 2.28,
+      "ease": "smooth"
+    },
+    {
+      "t": 51.35,
+      "pos": [
+        -0.22,
+        0.82,
+        7.5
+      ],
+      "target": [
+        -0.22,
+        0.78,
+        0.0
+      ],
+      "vScale": 2.28,
+      "ease": "smooth"
+    },
+    {
+      "t": 52.05,
+      "pos": [
+        -0.46,
+        0.94,
+        8.4
+      ],
+      "target": [
+        -0.46,
+        0.88,
+        0.0
+      ],
+      "vScale": 2.5,
+      "ease": "punch_in"
+    },
+    {
+      "t": 55.8,
+      "pos": [
+        -0.46,
+        0.94,
+        8.4
+      ],
+      "target": [
+        -0.46,
+        0.88,
+        0.0
+      ],
+      "vScale": 2.5,
+      "ease": "smooth"
+    },
+    {
+      "t": 56.6,
+      "pos": [
+        0.2,
+        0.96,
+        13.0
+      ],
+      "target": [
+        0.2,
+        0.84,
+        0.0
+      ],
+      "vScale": 3.22,
+      "ease": "smooth"
+    },
+    {
+      "t": 60.79,
+      "pos": [
+        0.22,
+        0.95,
+        14.2
+      ],
+      "target": [
+        0.22,
+        0.82,
+        0.0
+      ],
+      "vScale": 3.55
+    }
+  ],
+  "cameraShakes": [
+    {
+      "t": 0.22,
+      "duration": 0.24,
+      "intensity": 0.08,
+      "freq": 38
+    },
+    {
+      "t": 49.42,
+      "duration": 0.16,
+      "intensity": 0.045,
+      "freq": 34
+    },
+    {
+      "t": 53.85,
+      "duration": 0.28,
+      "intensity": 0.09,
+      "freq": 40
+    }
+  ],
+  "sectionCuts": [
+    {
+      "start": 10.75,
+      "end": 59.4,
+      "rampSec": 0.7,
+      "mode": "plane",
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "offsetOpen": 0.04,
+      "offsetClosed": 2.2
+    }
+  ],
+  "dyeEvents": [
+    {
+      "system": "control",
+      "origin": [
+        1.56,
+        0.5,
+        0.08
+      ],
+      "start": 12.95,
+      "duration": 1.4,
+      "maxRadius": 7.5,
+      "end": 59.3
+    },
+    {
+      "system": "energy",
+      "origin": [
+        0.66,
+        1.56,
+        0.08
+      ],
+      "start": 16.5,
+      "duration": 1.3,
+      "maxRadius": 7.5,
+      "end": 59.3
+    },
+    {
+      "system": "accent",
+      "origin": [
+        2.1,
+        -0.29,
+        0.08
+      ],
+      "start": 35.6,
+      "duration": 1.2,
+      "maxRadius": 8.0,
+      "end": 59.3
+    },
+    {
+      "system": "transmission",
+      "origin": [
+        0.05,
+        0.64,
+        0.08
+      ],
+      "start": 48.1,
+      "duration": 1.1,
+      "maxRadius": 7.0,
+      "end": 59.3
+    }
+  ],
+  "explodeLayers": [],
+  "focusModes": [
+    {
+      "start": 41.6,
+      "end": 47.9,
+      "rampSec": 0.35,
+      "keepSystems": [
+        "control",
+        "accent",
+        "energy"
+      ]
+    },
+    {
+      "start": 48.2,
+      "end": 55.6,
+      "rampSec": 0.35,
+      "keepSystems": [
+        "accent",
+        "transmission"
+      ]
+    }
+  ],
+  "characters": {
+    "askerId": "asker_male2",
+    "leo": [
+      {
+        "start": 0.0,
+        "end": 5.3,
+        "mode": "normal",
+        "anchor": "floor_left",
+        "attach": "static_perch",
+        "pose": "idle",
+        "eye": "neutral",
+        "facing": "right",
+        "worldHeight": 1.85
+      },
+      {
+        "start": 5.3,
+        "end": 11.1,
+        "mode": "normal",
+        "anchor": "floor_left",
+        "attach": "static_perch",
+        "pose": "explaining",
+        "eye": "neutral",
+        "facing": "right",
+        "worldHeight": 1.85
+      },
+      {
+        "start": 11.1,
+        "end": 11.8,
+        "mode": "dive_in",
+        "fromAnchor": "floor_left",
+        "toAnchor": "cutaway_rim",
+        "pose": "hop",
+        "eye": "wide",
+        "facing": "right",
+        "hopArcHeight": 1.1,
+        "fromWorldHeight": 1.85,
+        "toScreenHeightPct": 0.17
+      },
+      {
+        "start": 11.8,
+        "end": 26.25,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "static_perch",
+        "pose": "pointing",
+        "eye": "neutral",
+        "facing": "right",
+        "screenHeightPct": 0.17
+      },
+      {
+        "start": 26.25,
+        "end": 31.35,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "static_perch",
+        "pose": "thinking",
+        "eye": "squint",
+        "facing": "right",
+        "screenHeightPct": 0.17
+      },
+      {
+        "start": 31.35,
+        "end": 41.45,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "static_perch",
+        "pose": "explaining",
+        "eye": "neutral",
+        "facing": "right",
+        "screenHeightPct": 0.17
+      },
+      {
+        "start": 41.45,
+        "end": 55.8,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "static_perch",
+        "pose": "nerdy_hype",
+        "eye": "wide",
+        "facing": "right",
+        "screenHeightPct": 0.17
+      },
+      {
+        "start": 55.8,
+        "end": 60.79,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "static_perch",
+        "pose": "explaining",
+        "eye": "neutral",
+        "facing": "right",
+        "screenHeightPct": 0.17
+      }
+    ],
+    "asker": [
+      {
+        "start": 0.0,
+        "end": 2.85,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "surprised",
+        "facing": "left",
+        "worldHeight": 1.82
+      },
+      {
+        "start": 2.85,
+        "end": 5.3,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "skeptical",
+        "facing": "left",
+        "worldHeight": 1.82
+      },
+      {
+        "start": 5.3,
+        "end": 10.6,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "idle",
+        "facing": "left",
+        "worldHeight": 1.82
+      },
+      {
+        "start": 26.3,
+        "end": 31.15,
+        "mode": "peek_in",
+        "corner": "top_left",
+        "pose": "confused"
+      }
+    ]
+  },
+  "figHeaders": [
+    {
+      "start": 10.8,
+      "end": 31.3,
+      "text": "FIG. 1 · VENTURI AIR-SENSING CUTAWAY"
+    },
+    {
+      "start": 31.4,
+      "end": 41.4,
+      "text": "FIG. 2 · FUEL PLUGS THE 3MM SENSING HOLE"
+    },
+    {
+      "start": 41.5,
+      "end": 59.3,
+      "text": "FIG. 3 · VACUUM TRIP & VALVE SLAM"
+    }
+  ],
+  "topCards": [
+    {
+      "start": 2.85,
+      "end": 5.25,
+      "variant": "question",
+      "icon": "sensor",
+      "eyebrow": "HYPOTHESIS",
+      "title": "WIRED SENSOR INSIDE?",
+      "subtitle": "Checking the spout tip for hidden electronics",
+      "system": "control"
+    },
+    {
+      "start": 5.32,
+      "end": 10.45,
+      "variant": "fact",
+      "icon": "no_spark",
+      "eyebrow": "SAFETY RULE",
+      "title": "0 VOLTS · NO SPARKS",
+      "pills": [
+        "ZERO ELECTRONICS",
+        "NO SPARK RISK",
+        "PURE AIR PRESSURE"
+      ],
+      "system": "accent"
+    },
+    {
+      "start": 10.65,
+      "end": 12.85,
+      "variant": "legend",
+      "icon": "slice",
+      "eyebrow": "CUTAWAY COLOR KEY",
+      "title": "INSIDE THE NOZZLE",
+      "system": "transmission"
+    }
+  ],
+  "labels": [
+    {
+      "id": "sensing-tube",
+      "anchor": "sensing_tube",
+      "title": "SENSING TUBE",
+      "line": "Runs to the 3mm hole at the tip",
+      "system": "control",
+      "start": 12.95,
+      "dimAt": 15.6,
+      "end": 16.25,
+      "pinPos": [
+        0.26,
+        0.24
+      ]
+    },
+    {
+      "id": "venturi-choke",
+      "anchor": "venturi_throat",
+      "title": "VENTURI CHOKE",
+      "line": "Fast fuel drop creates suction",
+      "system": "energy",
+      "start": 16.6,
+      "dimAt": 20.5,
+      "end": 23.3,
+      "pinPos": [
+        0.26,
+        0.22
+      ]
+    },
+    {
+      "id": "rubber-diaphragm",
+      "anchor": "diaphragm",
+      "title": "RUBBER DIAPHRAGM",
+      "line": "Relaxed while fresh air flows in",
+      "system": "control",
+      "start": 23.6,
+      "dimAt": 25.8,
+      "end": 26.2,
+      "pinPos": [
+        0.26,
+        0.2
+      ]
+    },
+    {
+      "id": "three-mm-hole",
+      "anchor": "spout_tip",
+      "title": "3MM AIR HOLE",
+      "line": "Rising fuel blocks incoming air",
+      "system": "accent",
+      "start": 31.6,
+      "dimAt": 38.0,
+      "end": 41.3,
+      "pinPos": [
+        0.26,
+        0.26
+      ]
+    },
+    {
+      "id": "vacuum-diaphragm",
+      "anchor": "diaphragm",
+      "title": "VACUUM LIFT",
+      "line": "Suction yanks diaphragm upward",
+      "system": "accent",
+      "start": 41.8,
+      "dimAt": 47.4,
+      "end": 47.95,
+      "pinPos": [
+        0.26,
+        0.2
+      ]
+    },
+    {
+      "id": "locking-pin",
+      "anchor": "locking_pin",
+      "title": "LOCKING PIN",
+      "line": "Drops out to unhook the trigger",
+      "system": "accent",
+      "start": 48.2,
+      "dimAt": 51.4,
+      "end": 52.0,
+      "pinPos": [
+        0.72,
+        0.65
+      ]
+    },
+    {
+      "id": "main-valve",
+      "anchor": "main_valve",
+      "title": "MAIN POPPET VALVE",
+      "line": "Spring slams fuel flow shut",
+      "system": "transmission",
+      "start": 52.15,
+      "dimAt": 55.8,
+      "end": 56.3,
+      "pinPos": [
+        0.72,
+        0.28
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "start": 35.8,
+      "end": 40.5,
+      "value": "3 mm",
+      "note": "AIR HOLE PLUGGED",
+      "align": "center",
+      "topPct": 7.0,
+      "fontSizePx": 112
+    },
+    {
+      "start": 56.4,
+      "end": 59.8,
+      "value": "0 WIRES",
+      "note": "PURE AIR PRESSURE",
+      "align": "center",
+      "topPct": 7.0,
+      "fontSizePx": 106
+    }
+  ],
+  "gauges": [
+    {
+      "id": "vacuum-dial",
+      "type": "dial",
+      "metricKey": "vacuumKpa",
+      "label": "VACUUM",
+      "unit": " kPa",
+      "min": 0,
+      "max": 40,
+      "start": 16.5,
+      "end": 58.8,
+      "corner": "top_right",
+      "system": "accent",
+      "decimals": 0
+    }
+  ],
+  "titleBlock": {
+    "title": "GAS PUMP NOZZLE",
+    "subtitle": "VENTURI VACUUM SHUTOFF",
+    "rows": []
+  },
+  "emphasisWords": [
+    "slammed",
+    "sensor",
+    "electronics",
+    "sparks",
+    "suction",
+    "diaphragm",
+    "three-millimeter",
+    "vacuum",
+    "locking",
+    "unhooks",
+    "valve",
+    "pressure"
+  ],
+  "sfx": [
+    {
+      "t": 10.75,
+      "type": "cut_swish",
+      "pan": 0.0,
+      "gain": 0.62,
+      "file": null
+    },
+    {
+      "t": 11.15,
+      "type": "pop_shrink",
+      "pan": -0.25,
+      "gain": 0.72
+    },
+    {
+      "t": 12.95,
+      "type": "dye_ping",
+      "pan": 0.2,
+      "gain": 0.55
+    },
+    {
+      "t": 16.05,
+      "type": "click_snap",
+      "pan": -0.1,
+      "gain": 0.65
+    },
+    {
+      "t": 20.8,
+      "type": "air_hiss",
+      "pan": 0.25,
+      "gain": 0.5
+    },
+    {
+      "t": 36.2,
+      "type": "leak_hiss_snap",
+      "pan": 0.3,
+      "gain": 0.8
+    },
+    {
+      "t": 42.1,
+      "type": "air_hiss",
+      "pan": 0.0,
+      "gain": 0.68
+    },
+    {
+      "t": 49.42,
+      "type": "click_snap",
+      "pan": 0.05,
+      "gain": 0.85
+    },
+    {
+      "t": 52.05,
+      "type": "spring_twang",
+      "pan": -0.15,
+      "gain": 0.78
+    },
+    {
+      "t": 53.85,
+      "type": "heavy_clunk",
+      "pan": -0.15,
+      "gain": 0.92
+    },
+    {
+      "t": 56.35,
+      "type": "solved_chime",
+      "pan": 0.0,
+      "gain": 0.75
+    }
+  ],
+  "gridAuditTimes": [
+    0.25,
+    8.2,
+    11.55,
+    15.1,
+    19.2,
+    28.6,
+    36.6,
+    45.5,
+    53.95
+  ]
+}
