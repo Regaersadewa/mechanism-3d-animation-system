@@ -23,11 +23,64 @@ import {
   extractRawProjectArg,
   resolveProject
 } from './resolve_project.mjs';
+import { resolveSpeedConfig } from './speedup.mjs';
 
 const AUDIO_EXTS = ['.wav', '.mp3', '.m4a', '.flac', '.ogg', '.aac'];
 
 const [cmd, ...rest] = process.argv.slice(2);
 const hasFlag = (name) => rest.includes(`--${name}`);
+const getFlagVal = (name, fallback = null) => {
+  const found = rest.find((a) => a.startsWith(`--${name}=`));
+  return found ? found.slice(`--${name}=`.length) : fallback;
+};
+
+function resolveExpectedOutputMp4(slug, isFast = false, useCliSpeed = true) {
+  const dir = path.join(PROJECTS_DIR, slug);
+  const outDir = path.join(dir, 'out');
+  const baseName = `${slug}${isFast ? '_preview' : ''}`;
+
+  let pp = {};
+  let durationSec = null;
+  for (const cfgName of ['director.json', 'blueprint.json']) {
+    const p = path.join(dir, cfgName);
+    if (!fs.existsSync(p)) continue;
+    try {
+      const data = JSON.parse(fs.readFileSync(p, 'utf-8'));
+      if (data.postProcess && Object.keys(pp).length === 0) pp = data.postProcess;
+      if (typeof data.duration === 'number' && durationSec === null) durationSec = data.duration;
+    } catch {}
+  }
+  if (durationSec === null) {
+    const autoP = path.join(dir, 'blueprint.auto.json');
+    if (fs.existsSync(autoP)) {
+      try {
+        const data = JSON.parse(fs.readFileSync(autoP, 'utf-8'));
+        if (typeof data.duration === 'number') durationSec = data.duration;
+      } catch {}
+    }
+  }
+
+  const noSpeedup = useCliSpeed && hasFlag('no-speedup');
+  const cliPreset = useCliSpeed ? getFlagVal('preset', null) : null;
+  const cliSpeed = useCliSpeed && getFlagVal('speed', null) ? parseFloat(getFlagVal('speed')) : null;
+  const cliTarget = useCliSpeed && getFlagVal('target-sec', null) ? parseFloat(getFlagVal('target-sec')) : null;
+  const effReplace = (useCliSpeed && hasFlag('replace')) || Boolean(pp.replace);
+
+  const effPreset = cliPreset ?? (!cliSpeed && !cliTarget ? pp.speedPreset ?? null : null);
+  const effSpeed = cliSpeed ?? (typeof pp.speed === 'number' ? pp.speed : null);
+  const effTargetSec = cliTarget ?? (typeof pp.targetSec === 'number' ? pp.targetSec : null);
+
+  let speedCfg = null;
+  if (!noSpeedup && (effPreset || effSpeed || effTargetSec)) {
+    try {
+      speedCfg = resolveSpeedConfig({ preset: effPreset, speed: effSpeed, targetSec: effTargetSec, durationSec });
+    } catch {}
+  }
+
+  const isSpedUp = Boolean(speedCfg && Math.abs(speedCfg.speed - 1.0) >= 0.005);
+  const fileName = isSpedUp && !effReplace ? `${baseName}_${speedCfg.tag}.mp4` : `${baseName}.mp4`;
+  return path.join(outDir, fileName);
+}
 
 function readActiveProject() {
   return resolveProject(rest);
@@ -59,7 +112,9 @@ function getProjectFlags(slug) {
   const hasDirector = fs.existsSync(path.join(dir, 'director.json'));
   const hasLegacyBp = fs.existsSync(path.join(dir, 'blueprint.json'));
   const hasGrid = fs.existsSync(path.join(dir, 'out', 'contact-sheet.png'));
-  const mp4Path = path.join(dir, 'out', `${slug}.mp4`);
+  const expectedMp4 = resolveExpectedOutputMp4(slug, false, false);
+  const defaultMp4 = path.join(dir, 'out', `${slug}.mp4`);
+  const mp4Path = fs.existsSync(expectedMp4) ? expectedMp4 : defaultMp4;
   const hasMp4 = fs.existsSync(mp4Path);
 
   return {
@@ -83,10 +138,18 @@ function runNodeScript(scriptRelPath, scriptArgs = []) {
 }
 
 function collectRenderPassthroughFlags() {
-  const allowed = ['--fast', '--preview', '--png', '--no-subtitles', '--cpu'];
+  const allowed = ['--fast', '--preview', '--png', '--no-subtitles', '--cpu', '--replace', '--no-speedup'];
   const out = [];
   for (const a of rest) {
-    if (allowed.includes(a) || a.startsWith('--fps=') || a.startsWith('--ss=') || a.startsWith('--encoder=')) {
+    if (
+      allowed.includes(a) ||
+      a.startsWith('--fps=') ||
+      a.startsWith('--ss=') ||
+      a.startsWith('--encoder=') ||
+      a.startsWith('--preset=') ||
+      a.startsWith('--speed=') ||
+      a.startsWith('--target-sec=')
+    ) {
       out.push(a);
     }
   }
@@ -95,12 +158,13 @@ function collectRenderPassthroughFlags() {
 
 function isRenderUpToDate(slug, isFast) {
   const dir = path.join(PROJECTS_DIR, slug);
-  const outMp4 = path.join(dir, 'out', `${slug}${isFast ? '_preview' : ''}.mp4`);
+  const outMp4 = resolveExpectedOutputMp4(slug, isFast, true);
   if (!fs.existsSync(outMp4)) return false;
 
   const mp4Time = fs.statSync(outMp4).mtimeMs;
   const sources = [
     'scene.js',
+    'clips.js',
     'director.json',
     'blueprint.auto.json',
     'blueprint.json'
@@ -229,9 +293,29 @@ function cmdStatus() {
   console.log(`\n  (* = proyek aktif saat ini: ${active})\n`);
 }
 
+function warnIfClipsJsStale(slug) {
+  const dir = path.join(PROJECTS_DIR, slug);
+  const clipsJs = path.join(dir, 'clips.js');
+  if (!fs.existsSync(clipsJs)) return;
+  const clipsJsTime = fs.statSync(clipsJs).mtimeMs;
+  const clipsDir = path.join(dir, 'clips');
+  const mp4s = fs.existsSync(clipsDir)
+    ? fs.readdirSync(clipsDir).filter((f) => f.toLowerCase().endsWith('.mp4'))
+    : [];
+  if (mp4s.length === 0) {
+    console.warn(`[work] WARN: ${slug}/clips.js ada, tetapi folder clips/*.mp4 masih kosong. Jalankan: npm run render-clip -- --project=${slug}`);
+    return;
+  }
+  const oldestMp4 = Math.min(...mp4s.map((f) => fs.statSync(path.join(clipsDir, f)).mtimeMs));
+  if (clipsJsTime > oldestMp4 + 1000) {
+    console.warn(`[work] WARN: ${slug}/clips.js lebih baru dari clips/*.mp4 — jalankan "npm run render-clip -- --project=${slug}" bila ingin memperbarui video klip.`);
+  }
+}
+
 function cmdCheck() {
   const slug = readActiveProject();
   console.log(`[work] CHECK (validate -> grid) untuk proyek: ${slug}`);
+  warnIfClipsJsStale(slug);
   if (!runNodeScript('scripts/validate.mjs', [`--project=${slug}`])) {
     console.error('\n[work] Validasi GAGAL. Perbaiki error di atas dulu sebelum mencetak contact-sheet.png.');
     process.exit(1);
@@ -254,6 +338,7 @@ function cmdRenderOne() {
   const slug = readActiveProject();
   const extra = collectRenderPassthroughFlags();
   console.log(`[work] RENDER-ONE (validate -> render) untuk proyek: ${slug}`);
+  warnIfClipsJsStale(slug);
   if (!runNodeScript('scripts/validate.mjs', [`--project=${slug}`])) process.exit(1);
   if (!runNodeScript('scripts/render.mjs', [`--project=${slug}`, ...extra])) process.exit(1);
 }

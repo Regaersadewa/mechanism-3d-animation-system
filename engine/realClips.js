@@ -6,6 +6,12 @@
 const STAGE_W = 1080;
 const STAGE_H = 1920;
 
+// Global default 1/2-screen centered card presets (auto-selected by orientation/media aspect)
+const CARD_PRESETS = {
+    horizontal: { heightPx: 540, sideMarginPx: 68 },  // 944x540 (16:9), centered at topPx=690
+    vertical: { heightPx: 960, sideMarginPx: 205 }    // 670x960 (~7:10, 1/2 height), centered at topPx=480
+};
+
 const IMAGE_EXTS = ['.png', '.jpg', '.jpeg', '.webp'];
 const VIDEO_EXTS = ['.mp4', '.webm', '.mov', '.mkv', '.m4v', '.avi'];
 
@@ -140,18 +146,61 @@ export function createRealClips({ project, blueprint, theme }) {
         container.innerHTML = '';
     }
 
+    function applyCardGeometry(entry, resolvedOrient) {
+        if (entry.isSplit) return;
+        const raw = entry.cfg;
+        const orient = resolvedOrient === 'vertical' ? 'vertical' : 'horizontal';
+        const preset = CARD_PRESETS[orient];
+        const heightPx = Math.round(raw.heightPx ?? preset.heightPx);
+        const sideMargin = Math.round(raw.sideMarginPx ?? preset.sideMarginPx);
+        const widthPx = STAGE_W - sideMargin * 2;
+        const defaultTop = entry.centerY ? Math.round((STAGE_H - heightPx) * 0.5) : 254;
+        const topPx = Math.round(raw.topPx ?? defaultTop);
+
+        entry.orientation = orient;
+        entry.topPx = topPx;
+        entry.heightPx = heightPx;
+        entry.widthPx = widthPx;
+        entry.lastDrawnKey = '';
+
+        entry.wrap.style.left = `${sideMargin}px`;
+        entry.wrap.style.top = `${topPx}px`;
+        entry.wrap.style.width = `${widthPx}px`;
+        entry.wrap.style.height = `${heightPx}px`;
+        if (entry.canvas.width !== widthPx) entry.canvas.width = widthPx;
+        if (entry.canvas.height !== heightPx) entry.canvas.height = heightPx;
+    }
+
+    function maybeAutoOrient(entry, srcW, srcH) {
+        if (entry.isSplit || entry.orientationMode !== 'auto' || entry.hasExplicitSize) return;
+        if (!srcW || !srcH) return;
+        const detected = (srcW / srcH) < 0.9 ? 'vertical' : 'horizontal';
+        if (detected !== entry.orientation) {
+            applyCardGeometry(entry, detected);
+        }
+    }
+
     const entries = clipsCfg.map((raw, idx) => {
         const id = raw.id || `clip_${idx + 1}`;
         const layout = raw.layout === 'split_top' ? 'split_top' : 'card';
         const isSplit = layout === 'split_top';
+        const orientationMode =
+            raw.orientation === 'vertical' || raw.orientation === 'horizontal'
+                ? raw.orientation
+                : 'auto';
+        const hasExplicitSize = raw.heightPx !== undefined || raw.sideMarginPx !== undefined;
+        const centerY = raw.centerY !== false; // Global default: vertically centered on screen
+        const initialOrient = orientationMode === 'vertical' ? 'vertical' : 'horizontal';
+        const preset = CARD_PRESETS[initialOrient];
 
-        const defaultTop = isSplit ? 0 : 254;
-        const defaultHeight = isSplit ? 748 : 504;
+        const defaultHeight = isSplit ? 748 : preset.heightPx;
         const heightPx = Math.round(raw.heightPx ?? defaultHeight);
+        const defaultTop = isSplit ? 0 : centerY ? Math.round((STAGE_H - heightPx) * 0.5) : 254;
         const topPx = isSplit ? 0 : Math.round(raw.topPx ?? defaultTop);
-        const sideMargin = isSplit ? 0 : Math.round(raw.sideMarginPx ?? 68);
+        const sideMargin = isSplit ? 0 : Math.round(raw.sideMarginPx ?? preset.sideMarginPx);
         const widthPx = isSplit ? STAGE_W : STAGE_W - sideMargin * 2;
         const borderWidth = raw.borderWidth ?? (isSplit ? 5 : 4);
+        const exitStyle = raw.exitStyle || 'default';
 
         const toneCol =
             raw.tone === 'solved'
@@ -202,6 +251,15 @@ export function createRealClips({ project, blueprint, theme }) {
         `;
         wrap.appendChild(chrome);
 
+        // Phosphor white-line & scanline flash overlay for CRT TV power-off exit
+        const tvFlash = document.createElement('div');
+        tvFlash.className = 'rc-tv-flash';
+        tvFlash.style.cssText =
+            'position:absolute;inset:0;pointer-events:none;opacity:0;z-index:5;' +
+            'background:repeating-linear-gradient(0deg,rgba(255,255,255,0.08) 0px,rgba(255,255,255,0.08) 2px,rgba(16,20,28,0.10) 2px,rgba(16,20,28,0.10) 4px),' +
+            'radial-gradient(ellipse at center,rgba(255,255,255,1) 0%,rgba(236,246,255,0.96) 54%,rgba(192,222,255,0.88) 100%);';
+        wrap.appendChild(tvFlash);
+
         if (container) container.appendChild(wrap);
 
         return {
@@ -209,11 +267,18 @@ export function createRealClips({ project, blueprint, theme }) {
             id,
             layout,
             isSplit,
+            orientationMode,
+            orientation: initialOrient,
+            hasExplicitSize,
+            centerY,
+            exitStyle,
             topPx,
             heightPx,
             widthPx,
             toneCol,
             wrap,
+            chrome,
+            tvFlash,
             canvas,
             ctx: canvas.getContext('2d'),
             tcValEl: chrome.querySelector('.rc-tc-val'),
@@ -252,13 +317,17 @@ export function createRealClips({ project, blueprint, theme }) {
                 entry.mode = 'frames';
                 entry.manifest = manifest;
                 entry.cacheBaseUrl = `/projects/${encodeURIComponent(project)}/out/.clip_cache/${encodeURIComponent(entry.id)}`;
-                // Preload frame 1 immediately
+                // Preload frame 1 immediately; if broken, reset and fall through to <video>/placeholder fallback
                 try {
-                    await getCachedFrame(entry, 1);
-                } catch {
-                    // fallback below if somehow broken
+                    const firstFrame = await getCachedFrame(entry, 1);
+                    maybeAutoOrient(entry, firstFrame.naturalWidth, firstFrame.naturalHeight);
+                    return;
+                } catch (err) {
+                    console.warn(`[realClips] Frame cache corrupt for "${entry.id}", falling back:`, err.message);
+                    entry.mode = 'placeholder';
+                    entry.manifest = null;
+                    entry.cacheBaseUrl = null;
                 }
-                return;
             }
 
             // 2. Direct <video> fallback (works for WebM / supported MP4 in live dev)
@@ -293,6 +362,7 @@ export function createRealClips({ project, blueprint, theme }) {
 
                 entry.mode = 'video';
                 entry.videoEl = video;
+                maybeAutoOrient(entry, video.videoWidth, video.videoHeight);
                 return;
             } catch (err) {
                 console.warn(`[realClips] Video fallback failed for "${entry.id}" (${file}):`, err.message);
@@ -306,6 +376,7 @@ export function createRealClips({ project, blueprint, theme }) {
             try {
                 entry.stillImg = await loadImage(fileUrl);
                 entry.mode = 'image';
+                maybeAutoOrient(entry, entry.stillImg.naturalWidth, entry.stillImg.naturalHeight);
                 return;
             } catch (err) {
                 console.warn(`[realClips] Image load failed for "${entry.id}" (${file}):`, err.message);
@@ -410,6 +481,7 @@ export function createRealClips({ project, blueprint, theme }) {
             const idx0 = cfg.loop === false ? clamp(rawIdx, 0, total - 1) : ((rawIdx % total) + total) % total;
             const frameNum = idx0 + 1;
             const key = `f:${frameNum}:${zoom.toFixed(3)}`;
+            entry.requestedFrame = frameNum;
             const img = entry.frameCache.get(frameNum);
             if (img) {
                 if (key !== entry.lastDrawnKey) {
@@ -419,9 +491,11 @@ export function createRealClips({ project, blueprint, theme }) {
                     drawFittedMedia(ctx, img, img.naturalWidth, img.naturalHeight, widthPx, heightPx, fit, entry.objPos, zoom);
                 }
             } else {
-                // Fire async prefetch for live dev scrubbing
+                // Fire async prefetch for live dev scrubbing (ignore stale replies if scrub moved on)
                 getCachedFrame(entry, frameNum)
                     .then((loaded) => {
+                        if (entry.requestedFrame !== frameNum) return;
+                        entry.lastDrawnKey = key;
                         ctx.fillStyle = ink;
                         ctx.fillRect(0, 0, widthPx, heightPx);
                         drawFittedMedia(ctx, loaded, loaded.naturalWidth, loaded.naturalHeight, widthPx, heightPx, fit, entry.objPos, zoom);
@@ -516,6 +590,12 @@ export function createRealClips({ project, blueprint, theme }) {
             if (!active) {
                 entry.wrap.style.opacity = '0';
                 entry.wrap.style.visibility = 'hidden';
+                entry.wrap.style.filter = '';
+                entry.wrap.style.boxShadow = '';
+                entry.wrap.style.borderColor = '';
+                entry.wrap.style.borderRadius = '';
+                entry.tvFlash.style.opacity = '0';
+                entry.chrome.style.opacity = '1';
                 continue;
             }
 
@@ -525,13 +605,136 @@ export function createRealClips({ project, blueprint, theme }) {
             // At t=0 hook card, enterSec defaults to 0 so Frame 0 immediately shows full real hook!
             const defaultEnter = !entry.isSplit && start <= 0.001 ? 0.0 : 0.30;
             const enterSec = c.enterSec !== undefined ? c.enterSec : defaultEnter;
-            const exitSec = c.exitSec !== undefined ? c.exitSec : 0.30;
+            const exitSec = c.exitSec !== undefined ? c.exitSec : (entry.exitStyle === 'tv_off' ? 0.48 : 0.30);
 
             const inU = enterSec > 0.001 ? clamp((t - start) / enterSec, 0, 1) : 1.0;
             const outU = exitSec > 0.001 ? clamp((end - t) / exitSec, 0, 1) : 1.0;
 
-            if (entry.isSplit) {
+            if (outU < 1 && entry.exitStyle === 'tv_off') {
+                // Deterministic CRT TV power-off:
+                // 1) Crisp power-cut blink/flicker (dark/bright pulses while full-size, never a white slab)
+                // 2) Rapid vertical collapse into a razor-thin glowing horizontal phosphor line
+                // 3) Horizontal pinch into glowing center dot + final twinkle blink-out
+                const p = clamp(1 - outU, 0, 1);
+                let sx = 1.0;
+                let sy = 1.0;
+                let tx = 0.0;
+                let op = 1.0;
+                let bright = 1.0;
+                let contrast = 1.0;
+                let flashOp = 0.0;
+                let chromeOp = 1.0;
+                let glow = 0.0;
+                let clearBorder = false;
+
+                if (p < 0.34) {
+                    // Stage 1: Crisp CRT power-cut blink flicker (dark dip -> bright snap -> dark dip -> snap)
+                    if (p < 0.08) {
+                        sx = 1.005;
+                        sy = 0.995;
+                        tx = 4.0;
+                        op = 0.16;
+                        bright = 0.35;
+                        contrast = 1.25;
+                        flashOp = 0.0;
+                    } else if (p < 0.17) {
+                        sx = 1.015;
+                        sy = 0.985;
+                        tx = -5.0;
+                        op = 1.0;
+                        bright = 1.48;
+                        contrast = 1.38;
+                        flashOp = 0.12;
+                    } else if (p < 0.25) {
+                        sx = 0.995;
+                        sy = 0.99;
+                        tx = 3.0;
+                        op = 0.12;
+                        bright = 0.30;
+                        contrast = 1.30;
+                        flashOp = 0.0;
+                    } else {
+                        sx = 1.02;
+                        sy = 0.92;
+                        tx = -2.0;
+                        op = 1.0;
+                        bright = 1.65;
+                        contrast = 1.45;
+                        flashOp = 0.18;
+                        glow = 0.22;
+                    }
+                    chromeOp = clamp(1 - p * 3.0, 0, 1);
+                } else if (p < 0.64) {
+                    // Stage 2: Fast vertical deflection collapse into a razor-thin glowing horizontal TV line
+                    const u = (p - 0.34) / 0.30;
+                    const collapse = Math.pow(1 - u, 2.8); // snaps thin right away!
+                    sy = 0.015 + (0.92 - 0.015) * collapse;
+                    sx = 1.02 + 0.05 * Math.sin(u * Math.PI);
+                    op = 1.0;
+                    // Only turn bright phosphor white once collapsed thin (sy < 0.18)
+                    const thinFactor = clamp((0.22 - sy) / 0.20, 0, 1);
+                    bright = 1.45 + 1.55 * thinFactor;
+                    contrast = 1.45;
+                    flashOp = 0.14 + 0.86 * thinFactor;
+                    chromeOp = 0.0;
+                    glow = 0.25 + 0.75 * thinFactor;
+                    clearBorder = sy < 0.16;
+                } else {
+                    // Stage 3: Razor-thin horizontal line zips into a bright center dot and blinks out
+                    const u = (p - 0.64) / 0.36;
+                    sx = 1.02 * Math.pow(1 - u, 2.4) + 0.022 * (1 - u);
+                    sy = 0.015 * (1 - 0.30 * u);
+                    const dotBlink =
+                        u < 0.56 ? 1.0 :
+                        u < 0.72 ? 0.22 :
+                        u < 0.86 ? 0.95 :
+                        clamp((1 - u) / 0.14, 0, 1);
+                    op = dotBlink;
+                    bright = 2.9;
+                    contrast = 1.5;
+                    flashOp = 1.0;
+                    chromeOp = 0.0;
+                    glow = dotBlink;
+                    clearBorder = true;
+                }
+
+                entry.wrap.style.transformOrigin = 'center center';
+                entry.wrap.style.opacity = String(clamp(op, 0, 1));
+                entry.wrap.style.transform = `translate3d(${tx.toFixed(1)}px, 0, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+                entry.wrap.style.filter = `brightness(${bright.toFixed(2)}) contrast(${contrast.toFixed(2)})`;
+                entry.wrap.style.borderColor = clearBorder ? 'rgba(245, 250, 255, 0.9)' : '';
+                entry.wrap.style.borderRadius = p >= 0.70 ? '999px' : '';
+                entry.wrap.style.boxShadow =
+                    glow > 0.02
+                        ? `0 0 ${(28 * glow).toFixed(0)}px rgba(242, 248, 255, ${(0.95 * glow).toFixed(2)}), 0 0 ${(72 * glow).toFixed(0)}px rgba(188, 222, 255, ${(0.65 * glow).toFixed(2)})`
+                        : '';
+                entry.tvFlash.style.opacity = String(clamp(flashOp, 0, 1));
+                entry.chrome.style.opacity = String(clamp(chromeOp, 0, 1));
+
+                if (op > 0.05) {
+                    state.active = true;
+                    state.layout = entry.layout;
+                    state.activeId = entry.id;
+                    if (entry.isSplit) {
+                        state.occupiedTopY = Math.max(state.occupiedTopY, entry.heightPx * sy);
+                    } else {
+                        state.cardRect = {
+                            top: entry.topPx,
+                            bottom: entry.topPx + entry.heightPx,
+                            height: entry.heightPx
+                        };
+                    }
+                }
+            } else if (entry.isSplit) {
                 // Split-top slides down cleanly from top edge and retracts smoothly upward
+                entry.wrap.style.transformOrigin = 'center top';
+                entry.wrap.style.filter = '';
+                entry.wrap.style.boxShadow = '';
+                entry.wrap.style.borderColor = '';
+                entry.wrap.style.borderRadius = '';
+                entry.tvFlash.style.opacity = '0';
+                entry.chrome.style.opacity = '1';
+
                 const enterY = -(1 - easeOutCubic(inU)) * (entry.heightPx + 16);
                 const exitY = -(1 - easeInCubic(outU)) * (entry.heightPx + 16);
                 const ty = inU < 1 ? enterY : outU < 1 ? exitY : 0;
@@ -549,6 +752,14 @@ export function createRealClips({ project, blueprint, theme }) {
                 }
             } else {
                 // Card pops in (or instant at t=0) and collapses smoothly upward on dive_in
+                entry.wrap.style.transformOrigin = 'center center';
+                entry.wrap.style.filter = '';
+                entry.wrap.style.boxShadow = '';
+                entry.wrap.style.borderColor = '';
+                entry.wrap.style.borderRadius = '';
+                entry.tvFlash.style.opacity = '0';
+                entry.chrome.style.opacity = '1';
+
                 const inScale = enterSec > 0.001 ? 0.90 + 0.10 * easeOutBack(inU) : 1.0;
                 const outScale = outU < 1 ? 0.90 + 0.10 * easeInCubic(outU) : 1.0;
                 const scale = Math.min(inScale, outScale);

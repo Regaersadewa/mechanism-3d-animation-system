@@ -285,3 +285,289 @@ export function createImpactBurst(THREE, opts = {}) {
 
     return { group, updateAtTime };
 }
+
+/**
+ * Deterministic high-frequency stress / pressure micro-tremor offset.
+ */
+export function evalTremor(t, intensity = 0.0, freq = 44.0) {
+    const a = clamp01(intensity);
+    if (a <= 0.001) return { x: 0, y: 0, z: 0 };
+    return {
+        x: Math.sin(t * freq) * 0.022 * a + Math.sin(t * freq * 1.73) * 0.011 * a,
+        y: Math.cos(t * freq * 1.31) * 0.018 * a,
+        z: Math.sin(t * freq * 0.89) * 0.009 * a
+    };
+}
+
+function makeSeededRand(seed = 42) {
+    let s = (seed >>> 0) || 1;
+    return () => {
+        s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+        return s / 4294967296;
+    };
+}
+
+/**
+ * Deterministic 3D friction/braking spark streak emitter (skipNormalDepth: true for razor-sharp look).
+ * Emits streaks along local +X (or configurable dir) with gravity arc and velocity-aligned orientation.
+ */
+export function createSparkStream(THREE, opts = {}) {
+    const {
+        count = 24,
+        colorHex = '#F0A43E',
+        coreHex = '#F1DF9A',
+        speed = 3.2,
+        spread = 0.58,
+        gravity = 3.4,
+        streakLen = 0.34,
+        streakWidth = 0.036,
+        life = 0.46,
+        seed = 42
+    } = opts;
+
+    const rand = makeSeededRand(seed);
+    const group = new THREE.Group();
+    group.visible = false;
+    group.renderOrder = 14;
+
+    const geom = new THREE.CylinderGeometry(streakWidth * 0.35, streakWidth * 0.85, streakLen, 6);
+    const upVec = new THREE.Vector3(0, 1, 0);
+    const velVec = new THREE.Vector3();
+
+    const sparks = [];
+    for (let i = 0; i < count; i++) {
+        const isCore = i % 3 === 0;
+        const mat = new THREE.MeshBasicMaterial({
+            color: new THREE.Color(isCore ? coreHex : colorHex),
+            transparent: true,
+            opacity: 0.95,
+            depthWrite: false,
+            depthTest: true
+        });
+        const mesh = new THREE.Mesh(geom, mat);
+        mesh.userData.skipNormalDepth = true;
+        mesh.renderOrder = 14;
+        mesh.visible = false;
+        group.add(mesh);
+        sparks.push({
+            mesh,
+            mat,
+            phase: rand(),
+            speedMul: 0.65 + rand() * 0.75,
+            angY: (rand() - 0.5) * spread * 2.0,
+            angZ: (rand() - 0.5) * spread * 1.4,
+            lenMul: 0.65 + rand() * 0.95,
+            startJitter: (rand() - 0.5) * 0.14
+        });
+    }
+
+    function update(t, intensity = 0.0, dir = [1, 0.25, 0.2]) {
+        const k = clamp01(intensity);
+        if (k <= 0.02) {
+            group.visible = false;
+            return;
+        }
+        group.visible = true;
+        const baseDir = new THREE.Vector3(dir[0], dir[1], dir[2]).normalize();
+        const sideA = new THREE.Vector3(-baseDir.y, baseDir.x, 0);
+        if (sideA.lengthSq() < 0.01) sideA.set(0, 0, 1);
+        sideA.normalize();
+        const sideB = new THREE.Vector3().crossVectors(baseDir, sideA).normalize();
+
+        for (let i = 0; i < sparks.length; i++) {
+            const sp = sparks[i];
+            const u = ((t / Math.max(0.08, life)) + sp.phase) % 1.0;
+            const dt = u * life;
+            const v0 = speed * sp.speedMul * (0.45 + 0.55 * k);
+
+            velVec
+                .copy(baseDir)
+                .addScaledVector(sideA, sp.angY)
+                .addScaledVector(sideB, sp.angZ)
+                .normalize()
+                .multiplyScalar(v0);
+
+            const px = velVec.x * dt + sideA.x * sp.startJitter;
+            const py = velVec.y * dt - 0.5 * gravity * dt * dt + sideA.y * sp.startJitter;
+            const pz = velVec.z * dt + sideB.z * sp.startJitter * 0.5;
+
+            const vx = velVec.x;
+            const vy = velVec.y - gravity * dt;
+            const vz = velVec.z;
+            velVec.set(vx, vy, vz);
+            const curSpeed = velVec.length();
+            if (curSpeed > 0.001) {
+                velVec.divideScalar(curSpeed);
+                sp.mesh.quaternion.setFromUnitVectors(upVec, velVec);
+            }
+
+            sp.mesh.position.set(px, py, pz);
+            const fade = Math.sin(u * Math.PI) * k;
+            const stretch = sp.lenMul * (0.55 + 0.75 * k) * (1.0 - u * 0.35);
+            sp.mesh.scale.set(0.85, Math.max(0.2, stretch), 0.85);
+            sp.mat.opacity = clamp01(fade * 1.15);
+            sp.mesh.visible = fade > 0.04;
+        }
+    }
+
+    return { group, update };
+}
+
+/**
+ * Expanding concentric thermal / pressure / stress wave rings (skipNormalDepth: true).
+ * Ideal for brake heat soak, rising chamber pressure, or structural load waves.
+ */
+export function createPulseRings(THREE, opts = {}) {
+    const {
+        count = 3,
+        colorHex = '#E87C38',
+        innerRadius = 0.65,
+        outerRadius = 1.65,
+        ringThickness = 0.06,
+        speed = 0.78,
+        plane = 'xy',
+        maxOpacity = 0.72
+    } = opts;
+
+    const group = new THREE.Group();
+    group.visible = false;
+    group.renderOrder = 12;
+
+    const baseR = Math.max(0.1, innerRadius);
+    const geom = new THREE.RingGeometry(Math.max(0.02, baseR - ringThickness * 0.5), baseR + ringThickness * 0.5, 48);
+    if (plane === 'xz') {
+        geom.rotateX(-Math.PI * 0.5);
+    }
+
+    const rings = [];
+    for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({
+            color: new THREE.Color(colorHex),
+            transparent: true,
+            opacity: 0.0,
+            depthWrite: false,
+            depthTest: true,
+            side: THREE.DoubleSide
+        });
+        const mesh = new THREE.Mesh(geom, mat);
+        mesh.userData.skipNormalDepth = true;
+        mesh.renderOrder = 12;
+        group.add(mesh);
+        rings.push({ mesh, mat, offset: i / count });
+    }
+
+    const maxScale = Math.max(1.05, outerRadius / baseR);
+
+    function update(t, intensity = 0.0, colorHexOverride = null) {
+        const k = clamp01(intensity);
+        if (k <= 0.02) {
+            group.visible = false;
+            return;
+        }
+        group.visible = true;
+        for (let i = 0; i < rings.length; i++) {
+            const r = rings[i];
+            const u = (t * speed + r.offset) % 1.0;
+            const eased = easeOutCubic(u);
+            const sc = 1.0 + (maxScale - 1.0) * eased;
+            r.mesh.scale.set(sc, sc, sc);
+            // Fast fade-in, smooth fade-out as wave dissipates outward
+            const env = Math.sin(u * Math.PI) * (1.0 - u * 0.35);
+            r.mat.opacity = clamp01(env * maxOpacity * k);
+            if (colorHexOverride) {
+                r.mat.color.set(colorHexOverride);
+            }
+        }
+    }
+
+    return { group, update };
+}
+
+/**
+ * Pressurized gas / steam / vapor jet plume aligned along local +Y (origin at nozzle exit).
+ * Combines a pulsing cel-compatible inner jet core + expanding velocity-stretched mist puffs.
+ */
+export function createGasBurst(THREE, createCelMaterial, opts = {}) {
+    const {
+        count = 14,
+        colorHex = '#B8D4F0',
+        coreHex = '#DFECF8',
+        system = 'control',
+        length = 1.35,
+        radius = 0.14,
+        speed = 2.6,
+        spread = 0.26,
+        seed = 99
+    } = opts;
+
+    const rand = makeSeededRand(seed);
+    const group = new THREE.Group();
+    group.visible = false;
+
+    // Inner tapered supersonic jet core (cel-shaded so it blends naturally into cutaway style)
+    const coreGeom = new THREE.ConeGeometry(radius * 0.85, length * 0.72, 14, 1, false);
+    coreGeom.rotateX(Math.PI); // Apex at nozzle origin (y=0), flaring outward along +Y
+    coreGeom.translate(0, length * 0.36, 0);
+    const corePair = createCelMaterial({
+        baseHex: coreHex,
+        targetHex: colorHex,
+        system,
+        finish: 'glossy',
+        rimStrength: 0.18
+    });
+    const coreMesh = new THREE.Mesh(coreGeom, corePair.mat);
+    coreMesh.userData.ndMat = corePair.ndMat;
+    group.add(coreMesh);
+
+    // Expanding translucent mist cones/puffs streaming along +Y (skipNormalDepth to avoid dark blobbing)
+    const puffGeom = new THREE.ConeGeometry(radius * 0.78, radius * 2.4, 10);
+    const puffs = [];
+    for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({
+            color: new THREE.Color(i % 2 === 0 ? coreHex : colorHex),
+            transparent: true,
+            opacity: 0.7,
+            depthWrite: false,
+            depthTest: true
+        });
+        const mesh = new THREE.Mesh(puffGeom, mat);
+        mesh.userData.skipNormalDepth = true;
+        mesh.renderOrder = 13;
+        mesh.visible = false;
+        group.add(mesh);
+        puffs.push({
+            mesh,
+            mat,
+            phase: i / count,
+            sx: (rand() - 0.5) * spread * 2.0,
+            sz: (rand() - 0.5) * spread * 2.0,
+            sc0: 0.55 + rand() * 0.65
+        });
+    }
+
+    function update(t, intensity = 0.0) {
+        const k = clamp01(intensity);
+        if (k <= 0.02) {
+            group.visible = false;
+            return;
+        }
+        group.visible = true;
+        const flutter = 1.0 + Math.sin(t * 36.0) * 0.09 * k;
+        coreMesh.scale.set(0.6 + 0.45 * k, (0.35 + 0.75 * k) * flutter, 0.6 + 0.45 * k);
+
+        for (let i = 0; i < puffs.length; i++) {
+            const p = puffs[i];
+            const u = (t * speed + p.phase) % 1.0;
+            const y = u * length * (0.65 + 0.45 * k);
+            const flare = 0.35 + u * 1.45;
+            p.mesh.position.set(p.sx * y, y, p.sz * y);
+            const rScale = p.sc0 * flare * (0.55 + 0.5 * k);
+            p.mesh.scale.set(rScale, rScale * (1.25 - 0.45 * u), rScale);
+            const op = Math.sin(u * Math.PI) * 0.72 * k;
+            p.mat.opacity = clamp01(op);
+            p.mesh.visible = op > 0.03;
+        }
+    }
+
+    return { group, corePair, update };
+}

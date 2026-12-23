@@ -2,6 +2,7 @@
 # Generate Tier-0 512x768 transparent PNG placeholders for Leo & Asker
 # Mandatory foot pivot: feet touch Y = 720, centered at X = 256.
 
+import argparse
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -23,7 +24,7 @@ LEO_POSES = [
 ]
 LEO_EYES = ["neutral", "blink", "wide", "squint"]
 MOUTHS = ["closed", "small", "round_o", "wide_a"]
-ASKER_POSES = ["confused", "surprised", "skeptical", "aha"]
+ASKER_POSES = ["idle", "hop", "confused", "surprised", "skeptical", "aha"]
 
 
 def load_font(size):
@@ -169,7 +170,18 @@ def draw_mouth(mouth: str) -> Image.Image:
     return img
 
 
+def save_guarded(img: Image.Image, path: Path, force: bool) -> bool:
+    if path.exists() and not force:
+        return False
+    img.save(path)
+    return True
+
+
 def main():
+    parser = argparse.ArgumentParser(description="Generate Tier-0 PNG placeholders (skips existing files unless --force)")
+    parser.add_argument("--force", action="store_true", help="Overwrite existing PNG sprites in assets/")
+    args = parser.parse_args()
+
     leo_body_dir = ROOT / "assets" / "leo" / "body"
     leo_eyes_dir = ROOT / "assets" / "leo" / "eyes"
     leo_mouth_dir = ROOT / "assets" / "leo" / "mouth"
@@ -179,17 +191,27 @@ def main():
     for p in [leo_body_dir, leo_eyes_dir, leo_mouth_dir, asker_body_dir, asker_mouth_dir]:
         p.mkdir(parents=True, exist_ok=True)
 
-    for pose in LEO_POSES:
-        draw_body("leo", pose).save(leo_body_dir / f"{pose}.png")
-    for eye in LEO_EYES:
-        draw_leo_eye(eye).save(leo_eyes_dir / f"{eye}.png")
-    for m in MOUTHS:
-        draw_mouth(m).save(leo_mouth_dir / f"{m}.png")
-        draw_mouth(m).save(asker_mouth_dir / f"{m}.png")
-    for pose in ASKER_POSES:
-        draw_body("asker", pose).save(asker_body_dir / f"{pose}.png")
+    written = 0
+    skipped = 0
 
-    print("OK: Generated all Tier-0 placeholder PNGs in D:\\animation-mechanism\\assets\\")
+    def emit(img: Image.Image, target: Path):
+        nonlocal written, skipped
+        if save_guarded(img, target, args.force):
+            written += 1
+        else:
+            skipped += 1
+
+    for pose in LEO_POSES:
+        emit(draw_body("leo", pose), leo_body_dir / f"{pose}.png")
+    for eye in LEO_EYES:
+        emit(draw_leo_eye(eye), leo_eyes_dir / f"{eye}.png")
+    for m in MOUTHS:
+        emit(draw_mouth(m), leo_mouth_dir / f"{m}.png")
+        emit(draw_mouth(m), asker_mouth_dir / f"{m}.png")
+    for pose in ASKER_POSES:
+        emit(draw_body("asker", pose), asker_body_dir / f"{pose}.png")
+
+    print(f"OK: Placeholders selesai (ditulis={written}, dilewati={skipped} karena sudah ada; pakai --force untuk menimpa).")
 
 
 if __name__ == "__main__":

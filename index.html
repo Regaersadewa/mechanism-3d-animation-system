@@ -192,6 +192,17 @@
       pointer-events: none;
       overflow: hidden;
     }
+
+    /* Foreground Cutout Character Pass (keeps Leo & Asker in front of active realClips) */
+    #characters-fg-canvas {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      z-index: 19;
+      pointer-events: none;
+      display: block;
+    }
     .rc-panel {
       position: absolute;
       overflow: hidden;
@@ -802,7 +813,7 @@
     /* Zero-Reflow, Miter-Free Centered Word-by-Word Pop-Up Subtitles */
     #subtitle-layer {
       position: absolute;
-      bottom: 15%;
+      bottom: 29%;
       left: 64px;
       right: 64px;
       width: fit-content;
@@ -876,8 +887,25 @@
       font-size: 12px;
     }
     #dev-hud button:hover { background: #3E4450; }
-    #dev-scrub { width: 260px; accent-color: #E8472A; }
-    #dev-status { min-width: 190px; color: #C2C7CE; }
+    #dev-hud select {
+      background: #30343C;
+      color: #F3F0EA;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 6px;
+      padding: 5px 8px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12px;
+      outline: none;
+    }
+    #dev-hud select:hover { background: #3E4450; }
+    #btn-save-preset {
+      background: #2C5E4F !important;
+      border-color: rgba(121, 176, 159, 0.45) !important;
+    }
+    #btn-save-preset:hover { background: #377562 !important; }
+    #dev-scrub { width: 210px; accent-color: #E8472A; }
+    #dev-status { min-width: 215px; color: #C2C7CE; white-space: nowrap; }
   </style>
 </head>
 <body>
@@ -887,6 +915,7 @@
       <div id="studio-frame" aria-hidden="true"></div>
       <svg id="leader-svg" viewBox="0 0 1080 1920" width="1080" height="1920"></svg>
       <div id="real-clips-layer"></div>
+      <canvas id="characters-fg-canvas" width="1080" height="1920"></canvas>
       <div id="fig-header"></div>
       <div id="hook-headline"></div>
       <div id="top-card-layer"></div>
@@ -907,6 +936,15 @@
     <button id="btn-restart">0.0s</button>
     <input id="dev-scrub" type="range" min="0" max="10" step="0.01" value="0" />
     <span id="dev-status">t=0.00s | loading...</span>
+    <select id="dev-speed-preset" title="Preview & Save Post-Render Speed Preset">
+      <option value="none">1.00x</option>
+      <option value="snappy">Snappy 1.08x</option>
+      <option value="reels">Reels 1.15x</option>
+      <option value="fast">Fast 1.20x</option>
+      <option value="turbo">Turbo 1.25x</option>
+      <option value="shorts">Shorts ≤58.5s</option>
+    </select>
+    <button id="btn-save-preset" title="Simpan preset ini ke director.json proyek aktif">Save</button>
     <button id="btn-mark">Mark (M)</button>
   </div>
 

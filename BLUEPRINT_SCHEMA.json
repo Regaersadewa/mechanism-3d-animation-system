@@ -1,5 +1,5 @@
 {
-    "$schema_note": "Single source of truth per episode (1080x1920, 24 fps). Salin struktur ini ke projects/<topik>/blueprint.json.",
+    "$schema_note": "REFERENSI SAJA — Struktur hasil kompilasi otomatis blueprint.auto.json + director.json oleh scripts/validate.mjs (1080x1920, 24 fps). DILARANG mengedit blueprint.json secara manual; edit projects/<topik>/director.json.",
     "title": "00-sandbox-test",
     "duration": 10.0,
     "fps": 24,
@@ -8,6 +8,30 @@
     "trueCenter": true,
     "hasVoiceover": false,
     "paletteMode": "real_life",
+    "theme": "drafting_paper",
+    "audioTheme": "playful_pluck",
+    "bgm": {
+        "mode": "auto",
+        "sfxGain": 1.0
+    },
+    "staging": {
+        "enabled": true,
+        "preset": "auto",
+        "props": true
+    },
+    "background": {
+        "style": "drafting_grid",
+        "patternOpacity": 0.24,
+        "patternScale": 54,
+        "spotStrength": 0.14,
+        "vignette": 0.2,
+        "grain": 0.022,
+        "parallax": 0.14,
+        "frame": true
+    },
+    "postProcess": {
+        "speedPreset": "none"
+    },
     "hookBeat": {
         "enabled": true,
         "start": 0.0,
@@ -408,22 +432,23 @@
         }
     ],
     "subtitlesStyle": {
-        "bottomPct": 11,
-        "sideMarginPx": 56,
+        "bottomPct": 29,
+        "sideMarginPx": 64,
         "fontFamily": "Inter",
-        "fontSizePx": 52,
-        "minFontSizePx": 44,
+        "fontSizePx": 50,
+        "minFontSizePx": 42,
         "fontWeight": 700,
-        "lineHeight": 1.24,
+        "lineHeight": 1.22,
         "strokePx": 7,
         "strokeColor": "#F3F0EA",
         "textColor": "#25282D",
         "activeColor": "#E8472A",
-        "gapY": 10,
-        "gapX": 20,
-        "letterSpacingEm": -0.01,
-        "popDurationSec": 0.11,
-        "popOvershootScale": 1.09,
+        "upcomingOpacity": 0.42,
+        "gapY": 8,
+        "gapX": 18,
+        "letterSpacingEm": -0.015,
+        "popDurationSec": 0.10,
+        "popOvershootScale": 1.07,
         "activeScale": 1.04
     },
     "sfx": [

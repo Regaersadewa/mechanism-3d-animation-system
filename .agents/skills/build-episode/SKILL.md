@@ -29,7 +29,7 @@ Buat `export function createScene({ THREE, blueprint, theme, gears, vfx, createC
 1. **Single Source of Truth (`const GEOM = { ... }`):**
    - Letakkan satu objek `const GEOM = { ... }` di bagian paling atas `createScene` yang menyimpan seluruh dimensi nyata: tinggi total, radius, `baseY`, posisi dinding depan `+Z`, dinding belakang `-Z`, elevasi pijakan karakter (`cutawayRimY`, `floorY`), pusat mekanisme, lintasan komponen bergerak, dan jarak `explode`.
 2. **Pemisahan Cutaway (`+Z` vs `-Z`):**
-   - Dinding/casing depan (`+Z`) memakai `createCelMaterial({ ..., isCuttable: true })` dan didaftarkan ke array `cuttablePairs`.
+   - Dinding/casing depan (`+Z`) memakai `createCelMaterial({ ..., isCuttable: true })` dan didaftarkan ke array `cuttablePairs` (`if (opts.isCuttable) cuttablePairs.push(pair);` atau `if (pair.isCuttable) cuttablePairs.push(pair);`).
    - Dinding belakang (`-Z`), rangka struktural belakang, dan detail padat yang tidak boleh hilang saat iris memakai `isCuttable: false`.
 3. **Invarian Geometri & Material (Wajib):**
    - Semua `ExtrudeGeometry` wajib `bevelEnabled: false`.
@@ -38,7 +38,7 @@ Buat `export function createScene({ THREE, blueprint, theme, gears, vfx, createC
    - Semua lubang (`Shape.holes`) harus berjarak aman (`dist(c1, c2) > r1 + r2 + clearance`) agar bebas artefak triangulasi.
    - **DILARANG** memakai hex `#000000` / `#000` atau `#FFFFFF` / `#fff` (jaga rentang gelap `>= #343942` dan terang `<= #F1EFEA`).
    - Alat bantu/pin/casing netral yang tidak ikut diwarnai sistem memakai `system: 'neutral'`.
-   - Fluida/cairan/gas **DILARANG** berupa bola `SphereGeometry` seragam; gunakan `TubeGeometry`/ribbon beraliran (`isFlow: true` + daftarkan ke `flowStreams`), tetesan `gears.teardropGeometry`, atau permukaan tergenang yang dikunci ke siklus kinematika nyata.
+   - Fluida/cairan/gas **DILARANG** berupa bola `SphereGeometry` seragam; gunakan `TubeGeometry`/ribbon beraliran (`isFlow: true` + daftarkan ke `flowStreams` untuk digerakkan otomatis oleh `clockPhase`), tetesan `gears.teardropGeometry`, atau permukaan tergenang yang dikunci ke siklus kinematika nyata. Jika `scene.js` mengatur `uFlowPhase` secara manual di `update()`, tandai `{ ..., manual: true }` (atau `speedScale: 0`, atau jangan masukkan ke `flowStreams`) agar `engine/film.js` tidak menimpanya.
 4. **Kinematika Deterministik & Anchor Dinamis:**
    - `update(t, clockPhase, state)` wajib **100% deterministik** terhadap `t`, `clockPhase`, dan `state.explode` (**DILARANG** `Math.random()` / `Date.now()`).
    - Semua `dynamicAnchors` (termasuk `floor_left`, `floor_right`, `cutaway_rim`, dan setiap anchor untuk `labels[]` / `followAnchor`) wajib berupa `THREE.Vector3` yang diperbarui ke posisi **world-space** di setiap panggilan `update()`.
@@ -51,8 +51,24 @@ Buat `export function createScene({ THREE, blueprint, theme, gears, vfx, createC
 
 Tarik seluruh koordinat langsung dari `GEOM` / `scene.js` dan seluruh detik transisi langsung dari `timeline.txt`:
 
-1. **Desain Visual, Staging 3D & Audio Unik per Episode (Jangan Seragam):**
+1. **Desain Visual, Staging 3D, Real Hook Clip & Audio Unik per Episode (Jangan Seragam):**
    - Pilih `theme`, `background.style`, dan `audioTheme` dari [cheatsheet.md](./references/cheatsheet.md) yang paling cocok dengan nuansa topik episode (bukan selalu mengulang preset yang sama).
+   - **Aturan Real Hook Card & Proof Split (`realClips` + opsional `clips.js`):**
+     - Jika membuat klip PBR 3D kustom, tulis `projects/<SLUG>/clips.js` (`export function createClips({ THREE, pbr, metadataOnly })`) lalu render ke `projects/<SLUG>/clips/*.mp4` dengan `npm run render-clip -- --project=<SLUG>` sebelum `npm run check`.
+     - JANGAN pilih/render shot close-up komponen terisolasi saja untuk hook awal. WAJIB pakai *shot* lebih lebar yang memperlihatkan siluet utuh benda dan konteks nyatanya secara instan (mis. seluruh kotak kabin lift di dalam lorong lengkap dengan pintu + indikator lantai saat diuji jatuh), baru setelah itu masuk ke adegan 3D cutaway.
+     - **Posisi Global Tengah & Orientasi Otomatis Sesuai Topik:** Secara global di `engine/realClips.js`, `layout: "card"` selalu diposisikan di **tengah layar vertikal** (`centerY: true` default) dengan ukuran ~1/2 layar, dan otomatis memilih bentuk **horizontal** (`944×540`, `sideMarginPx: 68`, `topPx: 690`) atau **vertikal** (`670×960`, `sideMarginPx: 205`, `topPx: 480`) sesuai `orientation: "auto" | "horizontal" | "vertical"` dan dimensi media klip. Pilih bentuk klip di `clips.js` menyesuaikan siluet topik episode (vertikal `670×960` untuk mekanisme tinggi seperti lift/pena/katup; horizontal `944×540` untuk subjek melebar seperti roda pesawat/landasan/rem mobil) agar `fit: "cover"` cocok 1:1 tanpa terpotong.
+     - Untuk klip CGI/ilustrasi 3D, **JANGAN** beri badge `"REAL INCIDENT"` / `"REAL PROOF"` / `"DROP TEST"` tanpa label ilustrasi — selalu gunakan format **`"ILLUSTRATION · <KONTEKS PROYEK>"`** (mis. `"ILLUSTRATION · ELEVATOR HOISTWAY"`, `"ILLUSTRATION · RAIL BRAKE TEST"`). Boleh gunakan `exitStyle: "tv_off"` untuk transisi CRT keluar yang dramatis.
+   - **Koreografi VFX 3D Kinetik & SFX Sinematik Berlapis (Wajib — Hindari Episode Datar):**
+     - **VFX 3D Berlapis di `scene.js`:** Jangan biarkan aksi mekanis hanya bergerak polos! Pasangkan setiap fase fisika dengan helper `vfx.*`:
+       - *Rotasi / pengereman / gesekan:* `vfx.createTorqueArrow` + `vfx.createSparkStream` + `vfx.createImpactBurst` saat menjepit/mengunci.
+       - *Panas / tekanan / stres meningkat:* `vfx.createPulseRings` + `vfx.evalTremor` (micro-tremor halus pada casing/pelek yang menegang).
+       - *Klimaks pelepasan / blowout / penguncian:* `vfx.createGasBurst` (untuk fluida/gas) + **double `vfx.createImpactBurst`** (transisi pemicu + momen ledakan/kunci).
+     - **SFX Berlapis dengan `durationSec` Eksplisit + Dinamika Kamera:**
+       - Selalu isi `durationSec` eksplisit untuk SFX panjang (`brake_roar`, `metal_screech`, `heat_sizzle`, `pressure_creak`, `nitrogen_blast`, `air_hiss`, `freefall_rush`, `governor_whir`, `solved_chime`) agar menyatu penuh dengan durasi aksinya, serta pasang `silenceDrops` sesaat sebelum klimaks dan `bgm.sfxGain: 1.2–1.35`.
+       - Catatan otomatis `generate_audio.py`: `dye_ping` (di `dyeEvents[].start`), UI SFX (di `topCards[]`), dan **`tv_off_zap` (otomatis di setiap `realClips[]` dengan `exitStyle: "tv_off"`)** sudah aktif global (otomatis dilewati bila ada SFX manual berdekatan atau dimatikan lewat `exitSfx: false`).
+       - Variasikan `cameraKeys[].ease` (`punch_in`, `punch_out`, `snap`, `smooth`) dan lapisi `cameraShakes[]` di setiap momen benturan/pengereman/klimaks agar visual terasa bertenaga.
+   - **Durasi Shorts (`postProcess.speedPreset`):** Jika `LOCKED_VIDEO_DURATION` di `timeline.txt` melebihi `59s` (mis. `64.08s`), set `"postProcess": { "speedPreset": "shorts" }` (auto-fit `≤ 58.5s`) atau `"snappy"` (`1.08x`) / `"reels"` (`1.15x`) agar aman untuk YouTube Shorts / Reels.
+   - **Hook Headline `accentWords`:** Tulis kata di `hookBeat.accentWords` **tanpa tanda baca** (mis. `"FALL"`, bukan `"FALL?"`) karena parser headline membersihkan tanda baca saat mencocokkan sorotan warna accent.
    - Engine otomatis membangun panggung 3D & properti latar belakang `-Z` lewat `engine/staging.js` berdasarkan kata kunci topik/tema (`staging.preset: "auto"`); cukup set `staging` bila ingin memilih preset spesifik atau menonaktifkannya (`"none"`).
    - Untuk momen *wide/establishing* awal setelah `hookBeat` yang menyisakan ruang kosong di atas mekanisme, gunakan `topCards[]` (`question` → `fact` → `legend` / `steps`) agar tidak ada *dead air* visual (SFX muncul otomatis via `generate_audio.py`).
 2. **Koordinat Berbasis `GEOM` (Anti Koordinat Buta):**

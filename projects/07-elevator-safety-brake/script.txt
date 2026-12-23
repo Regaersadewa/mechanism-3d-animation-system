@@ -1,19 +1,22 @@
 [ASKER | startled everyday reaction, crisp natural cadence]
-Whoa, the cable snapped! Why isn't it falling?
+The elevator cable snapped! Why didn't the cab fall?
 [LEO | calm workshop engineer, close-mic warmth, steady analytical pace]
-It is. Just for a split second.
-Let's slice the shaft housing open.
-The backup catch skips computers. A separate steel loop spins this governor wheel right at cab speed.
-As the wheel spins faster, two balanced weights swing outward.
+It did, for half a second.
+Let's slice the shaft open.
+The backup brake skips computers completely.
+A separate steel loop spins this governor wheel at exact cab speed.
+As the cab speeds up, two weighted arms swing outward.
 [pause 0.5s]
 [ASKER | skeptical, genuinely curious everyday tone]
 Wait, if building power cuts out too, doesn't it fail?
 [LEO | calm measured explainer, clear steady rhythm]
-Zero power needed. The drop itself arms the lock.
-Past roughly twenty-five percent overspeed, those weights flip and clamp the governor rope tight.
-The cab keeps sliding down, so that locked rope yanks a steel linkage underneath.
+Zero power needed. Gravity itself arms the lock.
+Past 25 percent overspeed, those weights flip and clamp the governor rope tight.
+The cab keeps dropping, so that locked rope yanks a steel linkage underneath.
 [pause 0.8s]
 [LEO | calm steady cadence, grounded analytical payoff]
-Watch this wedge drive straight up.
-Right as both jaws pinch the steel rails, sliding friction brings the cab to a smooth stop.
-The harder it drops, the tighter it grabs. Even when that cable snaps.
+Watch these steel wedges drive up.
+Both jaws clamp the guide rails.
+Sliding friction brings the cab to a smooth stop.
+The harder the cab drops, the tighter those jaws grab.
+Even with zero cables left.

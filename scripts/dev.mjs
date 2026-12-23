@@ -5,8 +5,10 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { ROOT, resolveProject, ensureBlueprintCompiled } from './resolve_project.mjs';
-import { prepareRealClipCaches, serveFileWithRange } from './clip_cache.mjs';
+import { prepareRealClipCaches, serveFileWithRange, isPathInsideRoot } from './clip_cache.mjs';
+import { SPEED_PRESETS } from './speedup.mjs';
 
 const args = process.argv.slice(2);
 const project = resolveProject(args);
@@ -23,10 +25,67 @@ if (fs.existsSync(bpPath)) {
     } catch {}
 }
 
+function handleSaveSpeedPreset(req, res) {
+    let body = '';
+    req.on('data', (chunk) => {
+        body += chunk.toString();
+        if (body.length > 32768) req.destroy();
+    });
+    req.on('end', () => {
+        try {
+            const payload = JSON.parse(body || '{}');
+            const targetSlug = String(payload.project || project).trim();
+            const speedPreset = String(payload.speedPreset || 'none').trim().toLowerCase();
+
+            if (!/^[a-zA-Z0-9_-]+$/.test(targetSlug)) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ ok: false, error: 'Invalid project slug' }));
+                return;
+            }
+            if (!(speedPreset in SPEED_PRESETS)) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ ok: false, error: `Unknown preset: ${speedPreset}` }));
+                return;
+            }
+
+            const dirPath = path.join(ROOT, 'projects', targetSlug, 'director.json');
+            if (!fs.existsSync(dirPath)) {
+                res.writeHead(404, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ ok: false, error: 'director.json not found' }));
+                return;
+            }
+
+            const dirJson = JSON.parse(fs.readFileSync(dirPath, 'utf-8'));
+            dirJson.postProcess = {
+                ...(dirJson.postProcess && typeof dirJson.postProcess === 'object' ? dirJson.postProcess : {}),
+                speedPreset
+            };
+            fs.writeFileSync(dirPath, JSON.stringify(dirJson, null, 2) + '\n', 'utf-8');
+
+            // Recompile blueprint.json silently so reload & render-one immediately pick up the preset
+            spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'validate.mjs'), `--project=${targetSlug}`], {
+                stdio: 'pipe'
+            });
+
+            console.log(`[dev.mjs] Saved speedPreset="${speedPreset}" -> projects/${targetSlug}/director.json`);
+            res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+            res.end(JSON.stringify({ ok: true, project: targetSlug, speedPreset }));
+        } catch (err) {
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ ok: false, error: err.message }));
+        }
+    });
+}
+
 function createServer() {
     return http.createServer((req, res) => {
         const reqUrl = new URL(req.url, 'http://localhost');
         let pathname = decodeURIComponent(reqUrl.pathname);
+
+        if (req.method === 'POST' && pathname === '/__api/save-speed-preset') {
+            handleSaveSpeedPreset(req, res);
+            return;
+        }
 
         if (pathname === '/favicon.ico') {
             res.writeHead(204);
@@ -40,7 +99,7 @@ function createServer() {
 
         const fullPath = path.resolve(ROOT, '.' + pathname);
         // Prevent directory traversal outside ROOT
-        if (!fullPath.startsWith(ROOT)) {
+        if (!isPathInsideRoot(ROOT, fullPath)) {
             res.writeHead(403);
             res.end('Forbidden');
             return;

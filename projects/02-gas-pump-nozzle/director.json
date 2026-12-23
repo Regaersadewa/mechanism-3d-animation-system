@@ -62,6 +62,9 @@
   "background": {
     "style": "dot_matrix"
   },
+  "subtitlesStyle": {
+    "bottomPct": 29
+  },
   "palette": {
     "materials": {
       "frameAlloy": "#C8CED6",

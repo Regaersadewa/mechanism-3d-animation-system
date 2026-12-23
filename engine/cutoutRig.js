@@ -542,6 +542,83 @@ export function createCutoutRig(THREE, scene, blueprint, voEnvelope, far = 65.0,
         ]);
     }
 
+    const actors = [leo, asker];
+    const fgCanvas = typeof document !== 'undefined' ? document.getElementById('characters-fg-canvas') : null;
+    const fgCtx = fgCanvas ? fgCanvas.getContext('2d') : null;
+    const STAGE_W = 1080;
+    const STAGE_H = 1920;
+    const halfW = PLANE_ASPECT * 0.5;
+    const yTop = 1.0 - FOOT_OFFSET_FRAC;
+    const yBot = -FOOT_OFFSET_FRAC;
+    const vTL = new THREE.Vector3();
+    const vTR = new THREE.Vector3();
+    const vBL = new THREE.Vector3();
+    const vPos = new THREE.Vector3();
+
+    function projectStage(vec3, camera) {
+        vec3.project(camera);
+        return {
+            x: (vec3.x * 0.5 + 0.5) * STAGE_W,
+            y: (-vec3.y * 0.5 + 0.5) * STAGE_H,
+            z: vec3.z
+        };
+    }
+
+    function setCardMeshVisible(visible) {
+        for (const actor of actors) {
+            actor.cardMesh.visible = visible;
+        }
+    }
+
+    function renderForeground(camera, active) {
+        if (!fgCtx) return;
+        fgCtx.setTransform(1, 0, 0, 1, 0, 0);
+        fgCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+        if (!active) return;
+
+        camera.updateMatrixWorld(true);
+
+        // Sort visible actors back-to-front relative to camera
+        const drawList = [];
+        for (const actor of actors) {
+            if (!actor.group.visible) continue;
+            actor.group.updateMatrixWorld(true);
+            vPos.setFromMatrixPosition(actor.cardMesh.matrixWorld);
+            const distSq = camera.position.distanceToSquared(vPos);
+            drawList.push({ actor, distSq });
+        }
+        drawList.sort((a, b) => b.distSq - a.distSq);
+
+        fgCtx.imageSmoothingEnabled = true;
+        fgCtx.imageSmoothingQuality = 'high';
+
+        for (const item of drawList) {
+            const { actor } = item;
+            const matW = actor.cardMesh.matrixWorld;
+            vTL.set(-halfW, yTop, 0).applyMatrix4(matW);
+            vTR.set(halfW, yTop, 0).applyMatrix4(matW);
+            vBL.set(-halfW, yBot, 0).applyMatrix4(matW);
+
+            const pTL = projectStage(vTL, camera);
+            const pTR = projectStage(vTR, camera);
+            const pBL = projectStage(vBL, camera);
+
+            // Skip if behind camera plane
+            if (pTL.z > 1.0 && pTR.z > 1.0 && pBL.z > 1.0) continue;
+
+            const a = (pTR.x - pTL.x) / CANVAS_W;
+            const b = (pTR.y - pTL.y) / CANVAS_W;
+            const c = (pBL.x - pTL.x) / CANVAS_H;
+            const d = (pBL.y - pTL.y) / CANVAS_H;
+            const det = a * d - b * c;
+            if (!Number.isFinite(det) || Math.abs(det) < 1e-6) continue;
+
+            fgCtx.setTransform(a, b, c, d, pTL.x, pTL.y);
+            fgCtx.drawImage(actor.canvas, 0, 0);
+        }
+        fgCtx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+
     function update(t, dynamicAnchors, camera) {
         leo.update(t, chars.leo || [], dynamicAnchors, camera, blueprint, voEnvelope);
         asker.update(t, chars.asker || [], dynamicAnchors, camera, blueprint, voEnvelope);
@@ -552,6 +629,8 @@ export function createCutoutRig(THREE, scene, blueprint, voEnvelope, far = 65.0,
         asker,
         ready,
         update,
+        setCardMeshVisible,
+        renderForeground,
         getLeoScreenHeightPct: () => leo.currentScreenHeightPct
     };
 }

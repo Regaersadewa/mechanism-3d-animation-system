@@ -428,10 +428,10 @@ export function createOutlinePipeline(THREE, renderer, opts) {
     const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
     const maxDim = Math.min(maxRB, maxTex);
 
-    // Always enforce exact integer 2x internal supersampling (when GPU maxDim permits)
+    // Enforce integer supersampling: 1x for fast/grid preview (ssScale <= 1.25), 2x+ integer for production.
     // Non-integer scales like 1.5x cause fractional texel-phase moire on moving outlines!
-    const targetScale = ssScale >= 1.5 ? Math.max(2.0, Math.round(ssScale)) : 2.0;
-    const safeScale = (maxDim >= width * 2 && maxDim >= height * 2)
+    const targetScale = ssScale <= 1.25 ? 1.0 : Math.max(2.0, Math.round(ssScale));
+    const safeScale = (targetScale >= 2.0 && maxDim >= width * 2 && maxDim >= height * 2)
         ? Math.min(targetScale, Math.floor(Math.min(maxDim / width, maxDim / height)))
         : 1.0;
     const rtW = Math.max(1, Math.round(width * safeScale));

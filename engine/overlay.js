@@ -157,7 +157,11 @@ export function createOverlay(THREE, blueprint, voEnvelope, cutoutRig, opts = {}
     // 1. Hook Headline Setup
     const hook = blueprint.hookBeat || {};
     if (hook.enabled && hook.headline) {
-        const accents = new Set((hook.accentWords || []).map((w) => w.toUpperCase()));
+        const accents = new Set(
+            (hook.accentWords || [])
+                .map((w) => String(w).replace(/[^A-Z0-9%]/gi, '').toUpperCase())
+                .filter(Boolean)
+        );
         const html = hook.headline
             .split(/\s+/)
             .map((word) => {
@@ -298,7 +302,7 @@ export function createOverlay(THREE, blueprint, voEnvelope, cutoutRig, opts = {}
     // 5. Subtitle Style Config (apply all blueprint.subtitlesStyle properties with theme defaults)
     const subStyle = blueprint.subtitlesStyle || {};
     const subDefaults = theme.subtitlesDefaults || {};
-    subLayer.style.bottom = `${subStyle.bottomPct ?? 15}%`;
+    subLayer.style.bottom = `${subStyle.bottomPct ?? 29}%`;
     subLayer.style.left = `${subStyle.sideMarginPx ?? 64}px`;
     subLayer.style.right = `${subStyle.sideMarginPx ?? 64}px`;
     subLayer.style.gap = `${subStyle.gapY ?? 8}px ${subStyle.gapX ?? 18}px`;
@@ -325,8 +329,15 @@ export function createOverlay(THREE, blueprint, voEnvelope, cutoutRig, opts = {}
         const cardClipActive = activeClipLayout === 'card';
         const occupiedTopY = splitTopActive ? (clipState.occupiedTopY || 748) : 0;
 
-        // A. Hook Headline (0 -> hookBeat.end; compacts cleanly above card when realClips card is active)
-        hookEl.classList.toggle('compact-above-card', cardClipActive);
+        // A. Hook Headline (0 -> hookBeat.end; compacts cleanly above high cards, centers above mid-screen cards)
+        const cardTop = cardClipActive && clipState && clipState.cardRect ? clipState.cardRect.top : 0;
+        const needsCompactHook = cardClipActive && cardTop > 0 && cardTop < 360;
+        hookEl.classList.toggle('compact-above-card', needsCompactHook);
+        if (cardClipActive && cardTop >= 360) {
+            hookEl.style.top = `${Math.round(clamp(cardTop * 0.44, 150, 240))}px`;
+        } else {
+            hookEl.style.top = '';
+        }
         if (hook.enabled && !splitTopActive && t >= (hook.start ?? 0) && t <= (hook.end ?? 2.6)) {
             const fadeIn = clamp((t - (hook.start ?? 0)) / 0.18, 0, 1);
             const fadeOut = clamp(((hook.end ?? 2.6) - t) / 0.2, 0, 1);
@@ -387,7 +398,12 @@ export function createOverlay(THREE, blueprint, voEnvelope, cutoutRig, opts = {}
                 const mouthImg = cutoutRig.asker.sprites.mouth[MOUTH_NAMES[speech.mouth]];
                 peekCtx.clearRect(0, 0, 512, 768);
                 if (bodyImg) {
+                    peekCtx.save();
+                    if (Math.abs(cutoutRig.asker.hueDeg || 0) > 0.5) {
+                        peekCtx.filter = `hue-rotate(${Number(cutoutRig.asker.hueDeg).toFixed(1)}deg)`;
+                    }
                     peekCtx.drawImage(bodyImg, 0, 0, 512, 768);
+                    peekCtx.restore();
                     if (mouthImg) peekCtx.drawImage(mouthImg, 0, 0, 512, 768);
                 } else {
                     // Reuse fallback canvas rendered by CutoutActor

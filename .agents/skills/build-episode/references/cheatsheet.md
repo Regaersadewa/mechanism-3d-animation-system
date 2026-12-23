@@ -18,18 +18,23 @@ export function createScene({ THREE, blueprint, theme, gears, vfx, createCelMate
   };
   const metrics = { baseY: 0, live: {} };
 
-  const pair = createCelMaterial({
+  function makeMat(opts) {
+    const pair = createCelMaterial(opts);
+    if (pair.isCuttable) cuttablePairs.push(pair);
+    return pair;
+  }
+
+  const pair = makeMat({
     baseHex: '#C2C7CE',         // warna real-life awal (hindari #000/#FFF)
     targetHex: theme.palette.transmission, // warna tujuan saat dyeEvents aktif
     system: 'transmission',     // 'neutral' | 'energy' | 'transmission' | 'control' | 'accent'
     finish: 'metal',            // 'matte' | 'metal' | 'metallic' | 'glossy' | 'ceramic'
-    isCuttable: true,           // true -> DoubleSide, wajib push ke cuttablePairs
-    isFlow: false,              // true -> shader aliran ber-chevron (push ke flowStreams)
+    isCuttable: true,           // true -> DoubleSide, otomatis push ke cuttablePairs lewat makeMat
+    isFlow: false,              // true -> shader aliran ber-chevron (push ke flowStreams HANYA jika pakai auto clockPhase)
     flowFreq: 6.0,              // frekuensi band aliran bila isFlow: true
     hatchSpacing: 0.085,        // kerapatan arsir cutaway
     rimStrength: 0.16           // opsional, default ikut theme.lighting.rimStrength
   });
-  if (pair.isCuttable) cuttablePairs.push(pair);
 
   const mesh = new THREE.Mesh(geom, pair.mat);
   mesh.userData.ndMat = pair.ndMat; // mat.userData.ndMat sudah diset, aman diset di mesh juga
@@ -37,7 +42,7 @@ export function createScene({ THREE, blueprint, theme, gears, vfx, createCelMate
   return {
     root,           // THREE.Group utama
     cuttablePairs,  // [{ mat, ndMat }] khusus bagian yang teriris sectionCuts
-    flowStreams,    // [{ mesh, mat, speedScale }] untuk fluida/gas (atau [])
+    flowStreams,    // [{ mesh, mat, speedScale, manual? }] — gunakan manual: true / speedScale: 0 bila uFlowPhase diatur di update()
     dynamicAnchors, // { name: THREE.Vector3 } — update world-space tiap frame
     metrics,        // { baseY: number, live: { [metricKey]: number } }
     update(t, clockPhase, state) {
@@ -81,6 +86,13 @@ Semua helper sudah memakai `bevelEnabled: false`, normal menghadap luar, dan din
   - Return: `{ group, pair, setActive(visible, strength = 1, pulsePhase = 0) }` (sepanjang `+Y`, origin di ekor)
 - `vfx.createImpactBurst(THREE, { colorHex, ringColorHex, ticks = 8, baseRadius = 0.55 })`
   - Return: `{ group, updateAtTime(t, events, camera) }` — tiap event `{ t, duration = 0.30, pos: [x,y,z], scale = 1.0 }`; panggil di `afterCamera(t, camera)`.
+- `vfx.createSparkStream(THREE, { count = 24, colorHex, coreHex, speed = 3.2, spread = 0.58, gravity = 3.4, streakLen = 0.34, streakWidth = 0.036, life = 0.46, seed = 42 })`
+  - Return: `{ group, update(t, intensity, dir = [1, 0.25, 0.2]) }` — percikan api/gesekan deterministik (`skipNormalDepth: true`) untuk pengereman, gesekan logam, atau benturan.
+- `vfx.createPulseRings(THREE, { count = 3, colorHex, innerRadius = 0.65, outerRadius = 1.65, ringThickness = 0.06, speed = 0.78, plane = 'xy', maxOpacity = 0.72 })`
+  - Return: `{ group, update(t, intensity, colorHexOverride?) }` — cincin gelombang panas/tekanan/stres melingkar yang menyebar keluar.
+- `vfx.createGasBurst(THREE, createCelMaterial, { count = 14, colorHex, coreHex, system = 'control', length = 1.35, radius = 0.14, speed = 2.6, spread = 0.26, seed = 99 })`
+  - Return: `{ group, corePair, update(t, intensity) }` — semburan jet uap/gas bertekanan di sepanjang `+Y` (origin di mulut nozel).
+- `vfx.evalTremor(t, intensity, freq = 44)` -> `{ x, y, z }` micro-tremor deterministik untuk komponen bertekanan/stres tinggi.
 
 ---
 
@@ -91,12 +103,12 @@ Semua helper sudah memakai `bevelEnabled: false`, normal menghadap luar, dan din
   `explaining`, `facepalm`, `holding_on`, `hop`, `idle`, `nerdy_hype`, `panic`, `peeking`, `pointing`, `thinking`
 - **`characters.leo[].eye`** (`assets/leo/eyes/*.png`):
   `blink`, `neutral`, `squint`, `wide`
-- **`characters.askerId`** *(opsional, default `"asker_base"`)*: memilih folder karakter Asker di `assets/<askerId>/` (mis. `"asker_base"`, `"asker_female"`, `"asker_male2"`).
+- **`characters.askerId`** *(opsional, default `"asker_base"`)*: memilih folder karakter Asker di `assets/<askerId>/` (`"asker_base"`, `"asker_female"`, `"asker_male2"`). Opsional: `characters.askerHueDeg` (rotasi hue derajat pada sprite Asker).
 - **`characters.asker[].pose`** (`assets/<askerId>/body/*.png`):
   `aha`, `confused`, `hop`, `idle`, `skeptical`, `surprised`
 - **Mode karakter:**
-  - Leo: `normal` (pakai `anchor`, `worldHeight`), `dive_in` (pakai `fromAnchor`, `toAnchor`, `hopArcHeight`, `fromWorldHeight`, `toScreenHeightPct`), `miniature` (pakai `anchor`, `screenHeightPct: 0.16–0.20`).
-  - Asker: `normal` (pakai `anchor`, `worldHeight`), `peek_in` (pakai `corner: "top_right" | "top_left"`, tanpa `anchor`).
+  - Leo: `normal` (`anchor`, `worldHeight`), `dive_in` (`fromAnchor`, `toAnchor`, `hopArcHeight`, `fromWorldHeight`, `toScreenHeightPct`), `miniature` (`anchor`, `screenHeightPct: 0.16–0.20`), `drop_in` (`anchor`, `dropDurSec`, `dropHeight`), `peek_out` (`anchor`, `peekDurSec`, `slideFromOffset`). Opsional: `offset: [dx, dy, dz]`, `hopFromPrevSec`, `hopArcHeight`, `attach: "static_perch" | "dynamic_ride"`.
+  - Asker: `normal` (`anchor`, `worldHeight`), `drop_in`, `peek_out`, `peek_in` (`corner: "top_right" | "top_left"`, tanpa `anchor`).
 
 ### B. `theme` Preset (`engine/themes.js`)
 | `theme` | Nuansa | Default `background.style` | Cocok Untuk |
@@ -116,12 +128,18 @@ Semua helper sudah memakai `bevelEnabled: false`, normal menghadap luar, dan din
 ### C. Audio, BGM Remix & SFX (`scripts/generate_audio.py` & `scripts/mix_audio.mjs`)
 - **`audioTheme` valid:** `default_marimba`, `playful_pluck`, `workshop_perc`, `blueprint_pulse`
 - **`bgm`** *(opsional — default prosedural; otomatis terdeteksi jika ada `bgm.{mp3,wav,m4a,flac,ogg}` atau `custom_bgm.*` di folder episode)*:
-  - Bisa string path (`"bgm": "bgm.mp3"`) atau objek `{ mode: "auto" | "custom" | "procedural" | "blend", file?, startOffsetSec?, loop?, targetLufs?: -24, volumeDb?: 0, voDuckDb?: -10, presenceCarveDb?: -4.5, fadeInSec?, fadeOutSec?, respectSilenceDrops?: true, blendScoreGain?: 0.3 }`
-  - Pre-normalisasi ke `targetLufs` (`-24 LUFS` saat ada VO), EQ carve vokal `2.2 kHz`, *sidechain ducking* di bawah VO + SFX, `silenceDrops`, dan mastering akhir `-14.0 LUFS`.
+  - Bisa string path (`"bgm": "bgm.mp3"`) atau objek `{ mode: "auto" | "custom" | "procedural" | "blend", file?, startOffsetSec?, loop?, targetLufs?: -24, volumeDb?: 0, voDuckDb?: -10, sfxVoDuckDb?: -6.5, sfxPresenceCarveDb?: -3.5, presenceCarveDb?: -4.5, fadeInSec?, fadeOutSec?, respectSilenceDrops?: true, blendScoreGain?: 0.3, sfxGain?: 0.9–1.1 }`
+  - Pre-normalisasi ke `targetLufs` (`-24 LUFS` saat ada VO), EQ carve vokal (`2.2 kHz` pada BGM & `2.4 kHz` pada SFX), *sidechain ducking* 3-tier (VO selalu dominan di `-15.5 LUFS`, SFX otomatis duck `-6.5 dB` saat VO bicara dan kembali penuh di jeda, BGM duck `-10 dB`), `silenceDrops`, dan mastering akhir `-14.0 LUFS`.
   - CLI override cepat: `npm run mix -- --project=<SLUG> --bgm=<file> --bgm-mode=blend --bgm-db=-2`
 - **`audioStates[].state`:** `fault` | `neutral` | `solved`
-- **`sfx[].type` / `hookSfx.type` built-in synth:**
-  `leak_hiss_snap`, `hook_snap`, `jam_click`, `click_snap`, `ratchet_slide`, `spring_twang`, `air_hiss`, `heavy_clunk`, `cut_swish`, `pop_shrink`, `lock_chime`, `solved_chime`, `dye_ping`, `card_pop`, `card_stamp`, `card_legend`, `step_tick` *(tipe lain jatuh ke bunyi metallic tick)*
+- **Kustomisasi SFX Berbasis File `.wav` (2 Mode Didukung Global):**
+  1. **Per-efek `.wav` (otomatis terdeteksi oleh `generate_audio.py`, tetap ikut timestamp & `durationSec` di `director.json`):**
+     - Global semua episode: timpa file di `assets/sfx_custom/<tipe>.wav` (ekspor ulang preset kapan saja via `.venv\Scripts\python.exe scripts\generate_audio.py --export-library`).
+     - Khusus 1 episode: taruh `projects/<SLUG>/assets/sfx/<tipe>.wav` (atau set `"file": "nama.wav"` pada item `sfx[]`). File `.wav` lebih panjang dari `durationSec` akan otomatis di-trim halus (`fade-out 60ms`).
+  2. **Full-track `projects/<SLUG>/sfx.wav` (seperti `audio.wav` & `bgm.mp3`, otomatis terdeteksi oleh `mix_audio.mjs`):**
+     - Taruh `projects/<SLUG>/sfx.wav` (misal hasil edit di DAW dari `out/stems/sfx.wav`) → langsung dipakai dengan *VO-ducking*, *EQ carve*, dan mastering `-14 LUFS`. Opsional di `director.json`: `"sfxTrack": { "mode": "auto"|"custom"|"procedural"|"blend", "file"?, "volumeDb"?, "blendStemGain"? }` atau CLI `--sfx=<file> --sfx-mode=blend`.
+- **`sfx[].type` / `hookSfx.type` built-in synth (berlapis + saturasi hangat + `DEFAULT_SFX_DURATIONS` otomatis bila `durationSec` tidak diisi):**
+  `elevator_ding` (`bell_ding`), `cable_snap`, `elevator_ding_snap`, `freefall_rush` (`whoosh_drop`), `metal_screech` (`rail_grind`), `brake_roar`, `heat_sizzle`, `pressure_creak`, `nitrogen_blast`, `tv_off_zap`, `alarm_beep`, `governor_whir`, `leak_hiss_snap`, `hook_snap`, `jam_click`, `click_snap`, `ratchet_slide`, `spring_twang`, `air_hiss`, `heavy_clunk`, `cut_swish`, `pop_shrink`, `lock_chime`, `solved_chime`, `dye_ping`, `card_pop`, `card_stamp`, `card_legend`, `step_tick` *(otomatis dipicu: `dye_ping` di `dyeEvents[].start`, UI SFX di `topCards[]`, dan `tv_off_zap` di `realClips[]` dengan `exitStyle: "tv_off"`)*
 
 ### D. Kamera, Section Cuts & Gauges
 - **`cameraKeys[].ease` valid:** `smooth`, `linear`, `punch_in`, `punch_out`, `snap`, `cut`, `hold`
@@ -137,6 +155,27 @@ Semua helper sudah memakai `bevelEnabled: false`, normal menghadap luar, dan din
   - `variant`: `question` *(auto `card_pop`)* | `fact` *(auto `card_stamp`)* | `legend` *(auto baca `systems`, auto `card_legend`)* | `steps` *(pakai `steps: [...]` + `activeStep` atau `stepTimes: [...]`, auto `step_tick`)*
   - `icon`: `question` | `sensor` | `no_spark` | `slice` | `pressure` | `gear` | `lock` | `check`
   - Field: `{ start, end, variant, icon, eyebrow, title, subtitle?, pills?, steps?, activeStep?, stepTimes?, system?, topPx?, allowWithPeek?, sfx?: string | false, sfxGain?, sfxFile?, sfxPan? }`
-- **`realClips[]`** *(opsional — overlay footage real-life `.mp4`/`.mov`/`.webm`/`.png`/`.jpg` dengan frame cache FFmpeg deterministik 24 fps di `engine/realClips.js`)*:
-  - `layout`: `"card"` *(kartu berbingkai tinta `#25282D` di zona atas-tengah `topPx: 254`, `heightPx: 504`, `hookHeadline` otomatis merapat ke atas)* | `"split_top"` *(panel penuh paruh atas `heightPx: 748`, garis pemisah tinta + auto-geser/sembunyikan HUD atas; naikkan `cameraKeys[].target.y` agar 3D cutaway + Leo turun rapi di bawah panel)*
-  - Field: `{ id, layout, file: "clips/nama.mp4", start, end, clipStart?, playbackRate?, loop?, enterSec?, exitSec?, fit?: "cover"|"contain", objectPosition?, topPx?, heightPx?, borderWidth?, badge?, caption?, seamLabel?, tone?: "fault"|"neutral"|"solved", showTimecode?, zoom?, placeholder? }`
+- **`realClips[]`** *(opsional — overlay footage real-life atau klip PBR 3D `.mp4`/`.mov`/`.webm`/`.png`/`.jpg` dengan frame cache FFmpeg deterministik 24 fps di `engine/realClips.js`)*:
+  - `layout`: `"card"` *(kartu berbingkai tinta `#25282D` yang **default global berada di tengah layar vertikal** `centerY: true` dan **otomatis memilih horizontal/vertikal** lewat `orientation: "auto" | "horizontal" | "vertical"`: horizontal `944×540` di `topPx: 690`, vertikal `670×960` 1/2 layar di `topPx: 480`; `hookHeadline` otomatis merapat di atas kartu)* | `"split_top"` *(panel penuh paruh atas `heightPx: 748`, garis pemisah tinta + auto-geser/sembunyikan HUD atas; naikkan `cameraKeys[].target.y` agar 3D cutaway + Leo turun rapi di bawah panel)*
+  - `exitStyle`: `"default"` | `"tv_off"` *(animasi keluar CRT: flicker → kolaps garis fosfor horizontal → titik tengah padam)*
+  - Field: `{ id, layout, orientation?: "auto"|"horizontal"|"vertical", file: "clips/nama.mp4", start, end, clipStart?, playbackRate?, loop?, enterSec?, exitSec?, exitStyle?, fit?: "cover"|"contain", objectPosition?, centerY?, topPx?, heightPx?, sideMarginPx?, borderWidth?, badge?, caption?, seamLabel?, tone?: "fault"|"neutral"|"solved", showTimecode?, zoom?, placeholder? }`
+- **`postProcess`** *(opsional — dipakai single-pass oleh `render.mjs`, `work.mjs`, dan Dev HUD preview)*:
+  - `speedPreset`: `"none"` (1.00×) | `"snappy"` (1.08×) | `"reels"` (1.15×) | `"fast"` (1.20×) | `"turbo"` (1.25×) | `"shorts"` (auto-fit `≤ 58.5s`)
+  - Field lain: `speed?: number` (0.5–2.5), `targetSec?: number`, `fps?: number`, `replace?: boolean`
+
+---
+
+## 5. Kontrak Opsional `projects/<SLUG>/clips.js` (`engine/clipRunner.js` PBR Stage)
+
+Untuk menghasilkan klip ilustratif PBR 3D (tanpa artefak AI) bagi `realClips[]`, ekspor `createClips({ THREE, pbr, metadataOnly })` lalu render via `npm run render-clip -- --project=<SLUG>`:
+
+- **Metadata wajib saat `metadataOnly === true`:** kembalikan map `{ [clipId]: { width, height, fps, duration, fileName, exposure?, build({ THREE, pbr, width, height, envMap }) } }`.
+- **`build(...)` mengembalikan:** `{ scene, camera, update(t, camera, width, height) }`. Return opsional dari `update()` mendukung optical overlay: `{ flare?: { x, y, radius, intensity, color? }, strobe?: number }`.
+- **Helper `pbr` bawaan (`engine/clipRunner.js`):**
+  - `pbr.seededRand(seed)` — PRNG deterministik
+  - `pbr.createBrushedMetalMaps({ base, streak, dark, seed, vertical })` -> `{ map, bumpMap, roughnessMap }`
+  - `pbr.createConcreteMaps({ base, seed })` -> `{ map, bumpMap }`
+  - `pbr.createWireRopeMaps({ seed })` -> `{ map, bumpMap }`
+  - `pbr.createKnurledMetalMaps({ base, hi, dark })` -> `{ map, bumpMap }`
+  - `pbr.createHazardStripeTexture({ label })` -> `CanvasTexture`
+  - `pbr.createCastIronMaps({ base, stencil, accentBar, seed })` -> `{ map, bumpMap }`

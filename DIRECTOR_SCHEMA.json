@@ -1,5 +1,5 @@
 {
-  "$schema_note": "Tulis file ini sebagai projects/<topik>/director.json BERSAMAAN dengan scene.js. JANGAN tulis ulang subtitles[], subtitlesStyle, duration, fps, width, height, atau outline (semua di-merge otomatis dari blueprint.auto.json oleh scripts/validate.mjs).",
+  "$schema_note": "Tulis file ini sebagai projects/<topik>/director.json BERSAMAAN dengan scene.js. JANGAN tulis ulang subtitles[], duration, fps, width, height, atau outline (semua di-merge otomatis dari blueprint.auto.json oleh scripts/validate.mjs). Partial override kecil seperti subtitlesStyle.bottomPct diperbolehkan.",
   "hookBeat": {
     "enabled": true,
     "start": 0.0,
@@ -32,8 +32,11 @@
     "volumeDb": 0.0,
     "voDuckDb": -10.0,
     "presenceCarveDb": -4.5,
+    "fadeInSec": 0.12,
+    "fadeOutSec": 0.12,
     "respectSilenceDrops": true,
-    "blendScoreGain": 0.3
+    "blendScoreGain": 0.3,
+    "sfxGain": 1.15
   },
   "audioStates": [
     {
@@ -66,6 +69,13 @@
     "loopCloseStartSec": 9.2,
     "loopTailFoldSec": 0.08
   },
+  "postProcess": {
+    "speedPreset": "none",
+    "speed": null,
+    "targetSec": null,
+    "fps": null,
+    "replace": false
+  },
   "theme": "drafting_paper",
   "staging": {
     "enabled": true,
@@ -81,6 +91,9 @@
     "grain": 0.022,
     "parallax": 0.14,
     "frame": true
+  },
+  "subtitlesStyle": {
+    "bottomPct": 29
   },
   "palette": {
     "materials": {
@@ -308,6 +321,7 @@
     {
       "id": "hook-incident",
       "layout": "card",
+      "orientation": "auto",
       "file": "clips/hook_incident.mp4",
       "start": 0.0,
       "end": 2.6,
@@ -315,12 +329,13 @@
       "playbackRate": 1.0,
       "loop": true,
       "enterSec": 0.0,
-      "exitSec": 0.3,
+      "exitSec": 0.48,
+      "exitStyle": "tv_off",
       "fit": "cover",
       "objectPosition": "50% 50%",
-      "topPx": 254,
-      "heightPx": 504,
-      "badge": "REAL INCIDENT · 01",
+      "centerY": true,
+      "borderWidth": 4,
+      "badge": "ILLUSTRATION · TOPIC CONTEXT",
       "caption": "LIVE FAILURE CLIP",
       "tone": "fault",
       "showTimecode": true
@@ -335,10 +350,12 @@
       "playbackRate": 1.0,
       "loop": true,
       "enterSec": 0.3,
-      "exitSec": 0.32,
+      "exitSec": 0.48,
+      "exitStyle": "tv_off",
       "fit": "cover",
       "heightPx": 748,
-      "badge": "REAL PROOF · MECHANISM LOCK",
+      "borderWidth": 5,
+      "badge": "ILLUSTRATION · MECHANISM TEST",
       "seamLabel": "3D CUTAWAY SYNC ↓",
       "tone": "solved",
       "showTimecode": true

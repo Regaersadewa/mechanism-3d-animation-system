@@ -15,6 +15,7 @@ import { THEME_PRESETS, PATTERN_TYPES, resolveTheme } from '../engine/themes.js'
 import { STAGING_PRESETS } from '../engine/staging.js';
 import { ROOT, resolveProject } from './resolve_project.mjs';
 import { VIDEO_EXTS, IMAGE_EXTS, resolveClipPath } from './clip_cache.mjs';
+import { SPEED_PRESETS } from './speedup.mjs';
 
 const args = process.argv.slice(2);
 const project = resolveProject(args);
@@ -89,7 +90,7 @@ if (hasAuto && hasDir) {
   if (autoJson && dirJson) {
     // Protect auto-managed mechanical fields from accidental overwrite
     // (subtitlesStyle is intentionally allowed in director.json for partial overrides like bottomPct)
-    const protectedFields = ['subtitles', 'duration', 'fps', 'width', 'height'];
+    const protectedFields = ['subtitles', 'duration', 'fps', 'width', 'height', 'outline'];
     for (const pf of protectedFields) {
       if (pf in dirJson) {
         warnings.push(`director.json contains auto-managed field "${pf}" — ignored (kept from blueprint.auto.json).`);
@@ -227,6 +228,26 @@ if (blueprint.bgm !== undefined && blueprint.bgm !== null) {
     if (bgmObj.volumeDb !== undefined && (typeof bgmObj.volumeDb !== 'number' || bgmObj.volumeDb < -24 || bgmObj.volumeDb > 12)) {
       warnings.push(`bgm.volumeDb (${bgmObj.volumeDb}) outside recommended -24 to +12 dB range.`);
     }
+    if (bgmObj.sfxGain !== undefined && (typeof bgmObj.sfxGain !== 'number' || bgmObj.sfxGain < 0.1 || bgmObj.sfxGain > 2.0)) {
+      warnings.push(`bgm.sfxGain (${bgmObj.sfxGain}) outside recommended 0.1 to 2.0 range.`);
+    }
+  }
+}
+
+const KNOWN_SYNTH_SFX = new Set([
+  'elevator_ding', 'bell_ding', 'cable_snap', 'elevator_ding_snap',
+  'freefall_rush', 'whoosh_drop', 'metal_screech', 'rail_grind',
+  'brake_roar', 'heat_sizzle', 'pressure_creak', 'nitrogen_blast', 'tv_off_zap',
+  'alarm_beep', 'governor_whir', 'leak_hiss_snap', 'hook_snap',
+  'jam_click', 'click_snap', 'ratchet_slide', 'spring_twang',
+  'air_hiss', 'heavy_clunk', 'cut_swish', 'pop_shrink',
+  'lock_chime', 'solved_chime', 'dye_ping', 'card_pop',
+  'card_stamp', 'card_legend', 'step_tick', 'tick'
+]);
+
+if (blueprint.hookSfx && blueprint.hookSfx.enabled !== false && !blueprint.hookSfx.file && blueprint.hookSfx.type) {
+  if (!KNOWN_SYNTH_SFX.has(blueprint.hookSfx.type)) {
+    warnings.push(`hookSfx.type "${blueprint.hookSfx.type}" is not a built-in synth (will fall back to metallic tick unless custom WAV exists).`);
   }
 }
 
@@ -237,6 +258,12 @@ for (let i = 0; i < (blueprint.sfx || []).length; i++) {
     const p2 = path.join(projDir, 'assets', 'sfx', s.file);
     if (!fs.existsSync(p1) && !fs.existsSync(p2)) {
       warnings.push(`sfx[${i}].file "${s.file}" not found in project folder; will fall back to procedural synth.`);
+    }
+  } else if (s.type && !KNOWN_SYNTH_SFX.has(s.type)) {
+    const customProj = path.join(projDir, 'assets', 'sfx', `${s.type}.wav`);
+    const customGlobal = path.join(ROOT, 'assets', 'sfx_custom', `${s.type}.wav`);
+    if (!fs.existsSync(customProj) && !fs.existsSync(customGlobal)) {
+      warnings.push(`sfx[${i}].type "${s.type}" is not a built-in synth (will fall back to metallic tick).`);
     }
   }
 }
@@ -320,10 +347,16 @@ function checkTimelineOverlap(entries, charName) {
   }
 }
 
+const VALID_LEO_MODES = new Set(['normal', 'miniature', 'dive_in', 'drop_in', 'peek_out']);
+const VALID_ASKER_MODES = new Set(['normal', 'miniature', 'drop_in', 'peek_out', 'peek_in']);
+
 const leoList = blueprint.characters?.leo || [];
 checkTimelineOverlap(leoList, 'leo');
 for (let i = 0; i < leoList.length; i++) {
   const c = leoList[i];
+  if (c.mode !== undefined && !VALID_LEO_MODES.has(c.mode)) {
+    errors.push(`characters.leo[${i}].mode "${c.mode}" is invalid. Valid: ${Array.from(VALID_LEO_MODES).join(', ')}.`);
+  }
   const pose = c.pose || 'idle';
   const eye = c.eye || 'neutral';
   checkPng(`assets/leo/body/${pose}.png`, `leo[${i}].pose="${pose}"`);
@@ -376,6 +409,9 @@ if (rawAskerId !== undefined || askerList.length > 0) {
 checkTimelineOverlap(askerList, 'asker');
 for (let i = 0; i < askerList.length; i++) {
   const c = askerList[i];
+  if (c.mode !== undefined && !VALID_ASKER_MODES.has(c.mode)) {
+    errors.push(`characters.asker[${i}].mode "${c.mode}" is invalid. Valid: ${Array.from(VALID_ASKER_MODES).join(', ')}.`);
+  }
   const pose = c.pose || 'confused';
   checkPng(`assets/${askerId}/body/${pose}.png`, `asker[${i}].pose="${pose}" (askerId="${askerId}")`);
   if (c.mode !== 'peek_in') {
@@ -437,6 +473,7 @@ if (blueprint.topCards !== undefined) {
 const VALID_CLIP_LAYOUTS = new Set(['card', 'split_top']);
 const VALID_CLIP_FITS = new Set(['cover', 'contain']);
 const VALID_CLIP_TONES = new Set(['fault', 'neutral', 'solved']);
+const VALID_CLIP_EXIT_STYLES = new Set(['default', 'tv_off']);
 if (blueprint.realClips !== undefined) {
   if (!Array.isArray(blueprint.realClips)) {
     errors.push(`realClips must be an array.`);
@@ -462,6 +499,9 @@ if (blueprint.realClips !== undefined) {
       if (rc.tone !== undefined && !VALID_CLIP_TONES.has(rc.tone)) {
         errors.push(`realClips[${i}].tone "${rc.tone}" is invalid. Valid: fault, neutral, solved.`);
       }
+      if (rc.exitStyle !== undefined && !VALID_CLIP_EXIT_STYLES.has(rc.exitStyle)) {
+        errors.push(`realClips[${i}].exitStyle "${rc.exitStyle}" is invalid. Valid: ${Array.from(VALID_CLIP_EXIT_STYLES).join(', ')}.`);
+      }
       if (rc.file) {
         const ext = path.extname(String(rc.file)).toLowerCase();
         if (!VIDEO_EXTS.has(ext) && !IMAGE_EXTS.has(ext)) {
@@ -483,6 +523,29 @@ if (blueprint.realClips !== undefined) {
   }
 }
 
+if (blueprint.postProcess !== undefined && blueprint.postProcess !== null) {
+  if (!isPlainObject(blueprint.postProcess)) {
+    errors.push(`postProcess must be an object.`);
+  } else {
+    const pp = blueprint.postProcess;
+    if (pp.speedPreset !== undefined && pp.speedPreset !== null) {
+      const key = String(pp.speedPreset).toLowerCase();
+      if (!(key in SPEED_PRESETS)) {
+        errors.push(`postProcess.speedPreset "${pp.speedPreset}" is invalid. Valid: ${Object.keys(SPEED_PRESETS).join(', ')}.`);
+      }
+    }
+    if (pp.speed !== undefined && pp.speed !== null && (typeof pp.speed !== 'number' || pp.speed < 0.5 || pp.speed > 2.5)) {
+      errors.push(`postProcess.speed (${pp.speed}) must be a number in [0.5, 2.5].`);
+    }
+    if (pp.targetSec !== undefined && pp.targetSec !== null && (typeof pp.targetSec !== 'number' || pp.targetSec <= 1)) {
+      errors.push(`postProcess.targetSec (${pp.targetSec}) must be a positive number > 1.`);
+    }
+    if (pp.fps !== undefined && pp.fps !== null && (typeof pp.fps !== 'number' || pp.fps < 12 || pp.fps > 60)) {
+      errors.push(`postProcess.fps (${pp.fps}) must be a number in [12, 60].`);
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 // 3. Headless Three.js Dry-Run of scene.js (Spatial & Contract Audit)
 // ---------------------------------------------------------------------------
@@ -500,13 +563,16 @@ function makeMockCelMaterial(opts = {}) {
     uDyeOrigin: { value: new THREE.Vector3() },
     uDyeRadius: { value: 0 },
     uFocusNeutral: { value: 0 },
-    uFlowPhase: { value: 0 }
+    uFlowEnabled: { value: opts.isFlow ? 1.0 : 0.0 },
+    uFlowPhase: { value: 0 },
+    uFlowFreq: { value: opts.flowFreq ?? 6.0 },
+    uRimStrength: { value: opts.rimStrength ?? 0.0 }
   };
   const mat = new THREE.MeshBasicMaterial();
   mat.uniforms = uniforms;
   const ndMat = new THREE.MeshBasicMaterial();
   ndMat.uniforms = { uCutMode: uniforms.uCutMode, uCutPlane: uniforms.uCutPlane };
-  return { mat, ndMat, system: opts.system || 'neutral' };
+  return { mat, ndMat, isCuttable: Boolean(opts.isCuttable), system: opts.system || 'neutral' };
 }
 
 function evaluateMasterClock(clockKeys, t) {

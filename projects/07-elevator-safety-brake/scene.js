@@ -24,8 +24,8 @@ export function createScene({ THREE, blueprint, theme, gears, vfx, createCelMate
     govY: 4.38,
     govZ: -0.04,
     govRadius: 0.62,
-    tensionY: 0.58,
-    tensionRadius: 0.28,
+    tensionY: 0.80,
+    tensionRadius: 0.56,
     ropeX: 0.62,
     ropeZ: 0.02,
 
@@ -41,15 +41,15 @@ export function createScene({ THREE, blueprint, theme, gears, vfx, createCelMate
     wedgeTravelY: 0.34,
     wedgeRestGap: 0.13,
 
-    // Character perch coordinates
-    floorLeftX: -1.96,
-    floorRightX: 1.96,
+    // Character perch coordinates (positioned cleanly beside centered 1/2-screen hook clip)
+    floorLeftX: -2.60,
+    floorRightX: 2.60,
     cutawayRimX: -1.04,
     cutawayRimY: 3.16,
     cutawayRimZ: 0.30
   };
 
-  const duration = Number(blueprint.duration || 65.88);
+  const duration = Number(blueprint.duration || 64.08);
   const pal = theme.palette || {};
   const mats = pal.materials || {};
 
@@ -298,6 +298,41 @@ export function createScene({ THREE, blueprint, theme, gears, vfx, createCelMate
   frontCasing.position.set(0, 0, GEOM.frontWallZ);
   frontShellGroup.add(frontCasing);
 
+  // Subtle cuttable hoistway architectural panels & inspection bezel (avoids blank flat slab on loop close)
+  const frontTrimCut = makeMat({
+    baseHex: '#9BA4B0',
+    targetHex: '#9BA4B0',
+    system: 'neutral',
+    finish: 'metal',
+    isCuttable: true,
+    hatchSpacing: 0.085
+  });
+  const bezelShape = new THREE.Shape();
+  bezelShape.absarc(0, GEOM.govY, 0.44, 0, Math.PI * 2, false);
+  const bezelHole = new THREE.Path();
+  bezelHole.absarc(0, GEOM.govY, 0.34, 0, Math.PI * 2, true);
+  bezelShape.holes.push(bezelHole);
+  const bezelMesh = makeMesh(gears.slab(THREE, bezelShape, 0.06, { centerZ: true }), frontTrimCut, 'front-port-bezel');
+  bezelMesh.position.set(0, 0, GEOM.frontWallZ + 0.08);
+  frontShellGroup.add(bezelMesh);
+
+  for (const side of [-1, 1]) {
+    const doorPanel = makeMesh(
+      new THREE.BoxGeometry(1.06, 2.55, 0.05),
+      frontTrimCut,
+      `front-door-panel-${side}`
+    );
+    doorPanel.position.set(side * 0.58, 1.82, GEOM.frontWallZ + 0.075);
+    frontShellGroup.add(doorPanel);
+  }
+  const frontHeaderBand = makeMesh(
+    new THREE.BoxGeometry(2.36, 0.24, 0.06),
+    frontTrimCut,
+    'front-header-band'
+  );
+  frontHeaderBand.position.set(0, 3.32, GEOM.frontWallZ + 0.08);
+  frontShellGroup.add(frontHeaderBand);
+
   // Front left & right side return walls (+Z half, cuttable)
   for (const side of [-1, 1]) {
     const sideFront = makeMesh(
@@ -449,16 +484,31 @@ export function createScene({ THREE, blueprint, theme, gears, vfx, createCelMate
   clampAnvil.position.set(-GEOM.ropeX + 0.12, GEOM.govY - 0.38, GEOM.ropeZ + 0.06);
   root.add(clampAnvil);
 
-  // Lower Tension Sheave
-  const tensionWheel = makeMesh(
-    gears.involute(THREE, 12, 0.045, { thickness: 0.14, rBore: 0.07, spokes: 4, spokeW: 0.07 }),
-    mEnergyWheel,
-    'tension-sheave'
-  );
+  // Lower Tension Sheave (smooth grooved pulley matching rope loop diameter, never toothed gear)
+  const tensionWheel = new THREE.Group();
   tensionWheel.position.set(0, GEOM.tensionY, GEOM.govZ);
   root.add(tensionWheel);
 
-  // Steel Governor Rope Loop (Flow-textured tubes so linear speed & clamp halt are unmistakable!)
+  const tensionShape = new THREE.Shape();
+  tensionShape.absarc(0, 0, GEOM.tensionRadius, 0, Math.PI * 2, false);
+  gears.windows(THREE, tensionShape, 4, 0.14, GEOM.tensionRadius - 0.11, 0.10);
+  const tensionRim = makeMesh(gears.slab(THREE, tensionShape, 0.14, { centerZ: true }), mEnergyWheel, 'tension-sheave');
+  tensionWheel.add(tensionRim);
+
+  const tensionGroove = makeMesh(
+    gears.cylinderBore(THREE, GEOM.tensionRadius + 0.04, GEOM.tensionRadius - 0.04, 0.07, 36),
+    mEnergyWheel
+  );
+  tensionGroove.rotation.x = Math.PI * 0.5;
+  tensionGroove.position.z = -0.05;
+  tensionWheel.add(tensionGroove);
+
+  const tensionAxle = makeMesh(new THREE.CylinderGeometry(0.08, 0.08, 0.42, 18), mBrassPin);
+  tensionAxle.rotation.x = Math.PI * 0.5;
+  tensionAxle.position.set(0, GEOM.tensionY, -0.14);
+  shaftGroup.add(tensionAxle);
+
+  // Steel Governor Rope Loop (continuous closed loop wrapping upper governor & lower tension sheaves)
   const ropeLeftCurve = new THREE.LineCurve3(
     new THREE.Vector3(-GEOM.ropeX, GEOM.govY, GEOM.ropeZ),
     new THREE.Vector3(-GEOM.ropeX, GEOM.tensionY, GEOM.ropeZ)
@@ -467,13 +517,25 @@ export function createScene({ THREE, blueprint, theme, gears, vfx, createCelMate
     new THREE.Vector3(GEOM.ropeX, GEOM.tensionY, GEOM.ropeZ),
     new THREE.Vector3(GEOM.ropeX, GEOM.govY, GEOM.ropeZ)
   );
+  const buildArcPoints = (cy, rx, ry, a0, a1, steps = 20) => {
+    const pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const a = a0 + (a1 - a0) * (i / steps);
+      pts.push(new THREE.Vector3(Math.cos(a) * rx, cy + Math.sin(a) * ry, GEOM.ropeZ));
+    }
+    return new THREE.CatmullRomCurve3(pts);
+  };
+  const ropeTopCurve = buildArcPoints(GEOM.govY, GEOM.ropeX, GEOM.govRadius, 0, Math.PI, 20);
+  const ropeBotCurve = buildArcPoints(GEOM.tensionY, GEOM.ropeX, GEOM.tensionRadius, Math.PI, Math.PI * 2, 20);
+
   const ropeLeftMesh = makeMesh(new THREE.TubeGeometry(ropeLeftCurve, 32, 0.042, 10, false), mEnergyRopeFlow, 'gov-rope-left');
   const ropeRightMesh = makeMesh(new THREE.TubeGeometry(ropeRightCurve, 32, 0.042, 10, false), mEnergyRopeFlow, 'gov-rope-right');
-  root.add(ropeLeftMesh);
-  root.add(ropeRightMesh);
+  const ropeTopMesh = makeMesh(new THREE.TubeGeometry(ropeTopCurve, 24, 0.042, 10, false), mEnergyRopeFlow, 'gov-rope-top');
+  const ropeBotMesh = makeMesh(new THREE.TubeGeometry(ropeBotCurve, 24, 0.042, 10, false), mEnergyRopeFlow, 'gov-rope-bottom');
+  root.add(ropeLeftMesh, ropeRightMesh, ropeTopMesh, ropeBotMesh);
   flowStreams.push(
-    { mesh: ropeLeftMesh, mat: mEnergyRopeFlow.mat, speedScale: 0.0 },
-    { mesh: ropeRightMesh, mat: mEnergyRopeFlow.mat, speedScale: 0.0 }
+    { mesh: ropeLeftMesh, mat: mEnergyRopeFlow.mat, speedScale: 0.0, manual: true },
+    { mesh: ropeRightMesh, mat: mEnergyRopeFlow.mat, speedScale: 0.0, manual: true }
   );
 
   // Main Overhead Hoist Cable (visibly snaps at Hook Beat and reconnects cleanly at loop wrap)
@@ -641,6 +703,107 @@ export function createScene({ THREE, blueprint, theme, gears, vfx, createCelMate
   });
   root.add(impactBurst.group);
 
+  // Governor overspeed torque arrows (XY plane around governor wheel)
+  const govTorqueA = vfx.createTorqueArrow(THREE, createCelMaterial, {
+    radius: 0.78,
+    startAngle: 0.35,
+    sweepAngle: 1.2,
+    bandWidth: 0.085,
+    bandHeight: 0.07,
+    headWidth: 0.19,
+    headLength: 0.22,
+    colorHex: pal.energy || '#E6B94F',
+    system: 'energy',
+    finish: 'glossy'
+  });
+  govTorqueA.group.rotation.x = Math.PI * 0.5;
+  govTorqueA.group.position.set(0, GEOM.govY, 0.20);
+  root.add(govTorqueA.group);
+
+  const govTorqueB = vfx.createTorqueArrow(THREE, createCelMaterial, {
+    radius: 0.78,
+    startAngle: Math.PI + 0.35,
+    sweepAngle: 1.2,
+    bandWidth: 0.085,
+    bandHeight: 0.07,
+    headWidth: 0.19,
+    headLength: 0.22,
+    colorHex: pal.energy || '#E6B94F',
+    system: 'energy',
+    finish: 'glossy'
+  });
+  govTorqueB.group.rotation.x = Math.PI * 0.5;
+  govTorqueB.group.position.set(0, GEOM.govY, 0.20);
+  root.add(govTorqueB.group);
+
+  // Centrifugal overspeed pulse rings radiating from governor flyweights
+  const govPulseRings = vfx.createPulseRings(THREE, {
+    count: 3,
+    colorHex: pal.control || '#8A97D4',
+    innerRadius: 0.44,
+    outerRadius: 1.06,
+    ringThickness: 0.052,
+    speed: 0.92,
+    plane: 'xy',
+    maxOpacity: 0.68
+  });
+  govPulseRings.group.position.set(0, GEOM.govY, 0.22);
+  root.add(govPulseRings.group);
+
+  // Twin steel-on-steel rail braking spark streams (left & right T-guide rails)
+  const railSparksLeft = vfx.createSparkStream(THREE, {
+    count: 22,
+    colorHex: '#E88B38',
+    coreHex: '#F0DF90',
+    speed: 3.1,
+    spread: 0.46,
+    gravity: 3.2,
+    streakLen: 0.32,
+    streakWidth: 0.032,
+    life: 0.42,
+    seed: 701
+  });
+  root.add(railSparksLeft.group);
+
+  const railSparksRight = vfx.createSparkStream(THREE, {
+    count: 22,
+    colorHex: '#E88B38',
+    coreHex: '#F0DF90',
+    speed: 3.1,
+    spread: 0.46,
+    gravity: 3.2,
+    streakLen: 0.32,
+    streakWidth: 0.032,
+    life: 0.42,
+    seed: 702
+  });
+  root.add(railSparksRight.group);
+
+  // Twin clamping grip stress pulse rings at left & right wedge pinch jaws
+  const railGripPulseL = vfx.createPulseRings(THREE, {
+    count: 3,
+    colorHex: pal.accent || '#E8472A',
+    innerRadius: 0.24,
+    outerRadius: 0.72,
+    ringThickness: 0.048,
+    speed: 1.05,
+    plane: 'xy',
+    maxOpacity: 0.70
+  });
+  root.add(railGripPulseL.group);
+
+  const railGripPulseR = vfx.createPulseRings(THREE, {
+    count: 3,
+    colorHex: pal.accent || '#E8472A',
+    innerRadius: 0.24,
+    outerRadius: 0.72,
+    ringThickness: 0.048,
+    speed: 1.05,
+    plane: 'xy',
+    maxOpacity: 0.70
+  });
+  root.add(railGripPulseR.group);
+
   let lastCabY = GEOM.cabRestY;
   let lastWedgeWorldY = GEOM.cabRestY + GEOM.brakeRelY;
 
@@ -648,21 +811,21 @@ export function createScene({ THREE, blueprint, theme, gears, vfx, createCelMate
   // 7. Deterministic Kinematics Update (100% locked to timeline.txt)
   // -------------------------------------------------------------------------
   function update(t, clockPhase, state) {
-    const loopReset = smoothstep(duration - 2.35, duration - 0.18, t);
+    const loopReset = smoothstep(duration - 2.20, duration - 0.16, t);
 
-    // Phase 1: Governor wheel speed curve (normal -> accelerates at 17.4s -> overspeed trip at 34.5s -> clamps dead at 38.2s)
-    const accelU = smoothstep(17.2, 34.5, t) * (1.0 - loopReset);
-    const clampLockU = smoothstep(37.6, 38.6, t) * (1.0 - loopReset);
+    // Phase 1: Governor wheel speed curve (normal -> accelerates at 17.0s -> overspeed trip at 33.8s -> clamps dead at 37.0s)
+    const accelU = smoothstep(17.0, 33.8, t) * (1.0 - loopReset);
+    const clampLockU = smoothstep(36.4, 37.3, t) * (1.0 - loopReset);
 
-    // Analytical governor wheel spin (stops cleanly when rope clamp bites at 38.2s)
+    // Analytical governor wheel spin (stops cleanly when rope clamp bites at 37.0s)
     let govAngle = 0;
-    if (t < 38.2) {
+    if (t < 37.0) {
       const baseSpin = t * 2.2;
-      const extraSpin = Math.max(0, t - 17.2) * Math.max(0, t - 17.2) * 0.13;
+      const extraSpin = Math.max(0, t - 17.0) * Math.max(0, t - 17.0) * 0.13;
       govAngle = -(baseSpin + extraSpin);
     } else {
-      const stopBase = 38.2 * 2.2 + 21.0 * 21.0 * 0.13;
-      const settle = Math.min(1.0, (t - 38.2) / 0.35);
+      const stopBase = 37.0 * 2.2 + 20.0 * 20.0 * 0.13;
+      const settle = Math.min(1.0, (t - 37.0) / 0.35);
       govAngle = -(stopBase + 0.35 * (1.0 - (1.0 - settle) * (1.0 - settle)));
       // Smooth wrap to 2*pi multiple during seamless loop reset
       if (loopReset > 0.001) {
@@ -672,30 +835,35 @@ export function createScene({ THREE, blueprint, theme, gears, vfx, createCelMate
     }
 
     govWheelGroup.rotation.z = govAngle;
-    tensionWheel.rotation.z = govAngle * 2.15;
+    tensionWheel.rotation.z = govAngle * (GEOM.govRadius / GEOM.tensionRadius);
 
     // Update governor rope chevron flow phase (freezes dead when clamped!)
     const ropeFlowPhase = -govAngle * 0.55;
     mEnergyRopeFlow.mat.uniforms.uFlowPhase.value = ropeFlowPhase;
 
     // Centrifugal flyweights swing outward as speed climbs, flip full out at +25% overspeed
-    const flySwing = (0.14 + 0.42 * accelU + 0.28 * smoothstep(32.8, 37.8, t)) * (1.0 - loopReset);
+    const flySwing = (0.14 + 0.42 * accelU + 0.28 * smoothstep(32.0, 36.6, t)) * (1.0 - loopReset);
     for (const fw of flyweightPivots) {
       fw.pivot.rotation.z = fw.baseAngle - flySwing;
     }
 
-    // Rope clamp jaw slams shut onto left governor rope at t = 37.8 -> 38.6s
+    // Rope clamp jaw slams shut onto left governor rope at t = 36.4 -> 37.3s
     clampPivot.rotation.z = -0.32 + 0.50 * clampLockU;
 
     // Cab descent & linkage yank:
     // - Subtle hook drop jolt (0.15s -> 1.8s)
-    // - Smooth overspeed drop after rope clamp (40.5s -> 53.6s)
-    // - Decelerates to dead stop during rail pinch (52.0s -> 55.2s)
+    // - Smooth overspeed drop after rope clamp (39.2s -> 54.0s)
+    // - Decelerates to dead stop during rail pinch (50.4s -> 55.6s)
     // - Resets smoothly to cabRestY during loopReset
     const hookDrop = Math.sin(clamp((t - 0.15) / 2.2, 0, 1) * Math.PI) * 0.16 * (1.0 - smoothstep(2.4, 3.2, t));
-    const slideDownU = smoothstep(40.4, 54.6, t) * (1.0 - loopReset);
+    const slideDownU = smoothstep(39.2, 54.0, t) * (1.0 - loopReset);
     const cabY = GEOM.cabRestY - hookDrop - GEOM.cabDropDist * slideDownU;
-    cabGroup.position.y = cabY;
+
+    // Deterministic cab tremor during overspeed descent & intense rail-grinding deceleration
+    const fallTremor = smoothstep(37.2, 41.0, t) * (1.0 - smoothstep(50.2, 50.8, t)) * 0.42;
+    const grindTremor = smoothstep(50.3, 50.65, t) * (1.0 - smoothstep(53.4, 54.6, t)) * 0.95;
+    const cabTr = vfx.evalTremor(t, clamp(fallTremor + grindTremor, 0, 1) * (1.0 - loopReset), 52.0);
+    cabGroup.position.set(cabTr.x, cabY + cabTr.y * 0.5, cabTr.z);
     lastCabY = cabY;
 
     // Main hoist cable visually snaps & recoils during hook & cutaway, reconnects at loopReset
@@ -705,16 +873,16 @@ export function createScene({ THREE, blueprint, theme, gears, vfx, createCelMate
     mainCableLower.position.y = cabY + 0.96 - 0.20 * snapU;
     mainCableLower.rotation.z = -0.14 * snapU;
 
-    // Safety linkage arm yanked upward on left side once rope clamps and cab drops (41.0s -> 49.5s)
-    const linkagePullU = smoothstep(41.2, 48.8, t) * (1.0 - loopReset);
+    // Safety linkage arm yanked upward on left side once rope clamps and cab drops (41.0s -> 45.6s)
+    const linkagePullU = smoothstep(41.0, 45.6, t) * (1.0 - loopReset);
     rockerPivot.rotation.z = -0.19 * linkagePullU;
     rockerPivot.position.y = 0.05 * linkagePullU;
     for (const lr of liftRods) {
-      lr.rod.position.y = -0.18 + 0.24 * smoothstep(47.8, 52.2, t) * (1.0 - loopReset);
+      lr.rod.position.y = -0.18 + 0.24 * smoothstep(45.9, 50.4, t) * (1.0 - loopReset);
     }
 
-    // Progressive tapered wedges drive straight UP and PINCH hard onto both steel T-rails (48.35s -> 52.8s)!
-    const wedgeDriveU = smoothstep(48.35, 52.40, t) * (1.0 - loopReset);
+    // Progressive tapered wedges drive straight UP and PINCH hard onto both steel T-rails (46.05s -> 50.60s)!
+    const wedgeDriveU = smoothstep(46.05, 50.60, t) * (1.0 - loopReset);
     for (const wa of wedgeAssemblies) {
       for (const wp of wa.wedgePair) {
         // As wedge rises along taper (+Y), inner face converges inward toward rail blade!
@@ -735,24 +903,45 @@ export function createScene({ THREE, blueprint, theme, gears, vfx, createCelMate
       frontShellGroup.position.set(0, 0, 0);
     }
 
-    // Force arrows pulse inward onto both steel rails during rail-pinch climax (51.8s -> 59.0s)
-    const pinchVis = t >= 51.8 && t <= 59.2 && loopReset < 0.2;
-    const pinchStrength = smoothstep(51.8, 52.6, t) * smoothstep(59.2, 58.5, t);
+    // Force arrows pulse inward onto both steel rails during rail-pinch climax (50.0s -> 58.6s)
+    const pinchVis = t >= 50.0 && t <= 58.6 && loopReset < 0.2;
+    const pinchStrength = smoothstep(50.0, 50.8, t) * smoothstep(58.6, 57.8, t);
     pinchArrowLeft.group.position.set(-GEOM.railX - 0.54, wedgeWorldY + 0.02, 0.28);
     pinchArrowRight.group.position.set(GEOM.railX + 0.54, wedgeWorldY + 0.02, 0.28);
     pinchArrowLeft.setActive(pinchVis, pinchStrength, t * 5.0);
     pinchArrowRight.setActive(pinchVis, pinchStrength, t * 5.0);
 
+    // Governor overspeed torque arrows & centrifugal pulse rings (17.0s -> 37.3s)
+    const govTorqueAct = smoothstep(17.0, 18.2, t) * (1.0 - smoothstep(36.9, 37.35, t)) * (1.0 - loopReset);
+    govTorqueA.setActive(govTorqueAct > 0.03, govTorqueAct, t * (2.0 + 1.8 * accelU));
+    govTorqueB.setActive(govTorqueAct > 0.03, govTorqueAct, t * (2.0 + 1.8 * accelU) + 0.5);
+
+    const govPulseAct = smoothstep(26.5, 31.8, t) * (1.0 - smoothstep(37.1, 37.8, t)) * (1.0 - loopReset);
+    govPulseRings.update(t, govPulseAct, t >= 31.8 ? (pal.accent || '#E8472A') : (pal.control || '#8A97D4'));
+
+    // Twin steel-on-steel rail braking sparks + clamping stress rings (50.2s -> 56.2s)
+    const railSparkAct = smoothstep(50.2, 50.65, t) * (1.0 - smoothstep(53.8, 55.2, t)) * (1.0 - loopReset);
+    railSparksLeft.group.position.set(-GEOM.railX, wedgeWorldY + 0.14, 0.28);
+    railSparksRight.group.position.set(GEOM.railX, wedgeWorldY + 0.14, 0.28);
+    railSparksLeft.update(t, railSparkAct, [-0.38, 0.92, 0.35]);
+    railSparksRight.update(t, railSparkAct, [0.38, 0.92, 0.35]);
+
+    const gripPulseAct = smoothstep(50.35, 50.85, t) * (1.0 - smoothstep(55.4, 56.8, t)) * (1.0 - loopReset);
+    railGripPulseL.group.position.set(-GEOM.railX, wedgeWorldY + 0.04, 0.26);
+    railGripPulseR.group.position.set(GEOM.railX, wedgeWorldY + 0.04, 0.26);
+    railGripPulseL.update(t, gripPulseAct);
+    railGripPulseR.update(t, gripPulseAct);
+
     // Update live telemetry numbers for HUD gauges
     let speedPct = 100;
-    if (t < 17.2) {
+    if (t < 17.0) {
       speedPct = 100;
-    } else if (t < 38.2) {
-      speedPct = 100 + 28 * smoothstep(17.2, 35.8, t);
-    } else if (t < 52.0) {
+    } else if (t < 37.0) {
+      speedPct = 100 + 28 * smoothstep(17.0, 34.5, t);
+    } else if (t < 50.4) {
       speedPct = 128;
-    } else if (t < 58.6) {
-      speedPct = 128 * (1.0 - smoothstep(52.0, 57.8, t));
+    } else if (t < 56.5) {
+      speedPct = 128 * (1.0 - smoothstep(50.4, 56.0, t));
     } else {
       speedPct = 100 * loopReset;
     }
@@ -778,9 +967,9 @@ export function createScene({ THREE, blueprint, theme, gears, vfx, createCelMate
     impactBurst.updateAtTime(
       t,
       [
-        { t: 38.2, duration: 0.36, pos: [-GEOM.ropeX, GEOM.govY - 0.38, 0.30], scale: 1.05 },
-        { t: 52.2, duration: 0.42, pos: [-GEOM.railX, lastWedgeWorldY, 0.34], scale: 1.25 },
-        { t: 52.26, duration: 0.42, pos: [GEOM.railX, lastWedgeWorldY, 0.34], scale: 1.25 }
+        { t: 37.0, duration: 0.36, pos: [-GEOM.ropeX, GEOM.govY - 0.38, 0.30], scale: 0.76 },
+        { t: 50.45, duration: 0.42, pos: [-GEOM.railX, lastWedgeWorldY, 0.34], scale: 1.25 },
+        { t: 50.51, duration: 0.42, pos: [GEOM.railX, lastWedgeWorldY, 0.34], scale: 1.25 }
       ],
       camera
     );

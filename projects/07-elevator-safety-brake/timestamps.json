@@ -1,336 +1,336 @@
 {
   "project": "07-elevator-safety-brake",
-  "audioDuration": 65.455,
-  "lockedDuration": 65.88,
+  "audioDuration": 63.655,
+  "lockedDuration": 64.08,
   "words": [
     {
-      "word": "Whoa,",
+      "word": "The",
       "start": 0.0,
       "end": 0.36,
       "speaker": "asker"
     },
     {
-      "word": "the",
-      "start": 0.76,
+      "word": "elevator",
+      "start": 0.36,
       "end": 0.86,
       "speaker": "asker"
     },
     {
       "word": "cable",
       "start": 0.86,
-      "end": 1.26,
+      "end": 1.38,
       "speaker": "asker"
     },
     {
       "word": "snapped!",
-      "start": 1.26,
-      "end": 1.86,
+      "start": 1.38,
+      "end": 1.98,
       "speaker": "asker"
     },
     {
       "word": "Why",
-      "start": 2.36,
-      "end": 2.62,
+      "start": 2.46,
+      "end": 2.72,
       "speaker": "asker"
     },
     {
-      "word": "isn't",
-      "start": 2.62,
-      "end": 2.86,
+      "word": "didn't",
+      "start": 2.72,
+      "end": 2.94,
       "speaker": "asker"
     },
     {
-      "word": "it",
-      "start": 2.86,
-      "end": 3.0,
+      "word": "the",
+      "start": 2.94,
+      "end": 3.1,
       "speaker": "asker"
     },
     {
-      "word": "falling?",
-      "start": 3.0,
-      "end": 3.48,
+      "word": "cab",
+      "start": 3.1,
+      "end": 3.26,
+      "speaker": "asker"
+    },
+    {
+      "word": "fall?",
+      "start": 3.26,
+      "end": 3.64,
       "speaker": "asker"
     },
     {
       "word": "It",
-      "start": 4.02,
-      "end": 4.18,
+      "start": 4.04,
+      "end": 4.12,
       "speaker": "leo"
     },
     {
-      "word": "is.",
-      "start": 4.18,
-      "end": 4.38,
-      "speaker": "leo"
-    },
-    {
-      "word": "Just",
-      "start": 4.96,
-      "end": 5.18,
+      "word": "did,",
+      "start": 4.12,
+      "end": 4.4,
       "speaker": "leo"
     },
     {
       "word": "for",
-      "start": 5.18,
-      "end": 5.48,
+      "start": 4.64,
+      "end": 4.7,
+      "speaker": "leo"
+    },
+    {
+      "word": "half",
+      "start": 4.7,
+      "end": 4.9,
       "speaker": "leo"
     },
     {
       "word": "a",
-      "start": 5.48,
-      "end": 5.6,
-      "speaker": "leo"
-    },
-    {
-      "word": "split",
-      "start": 5.6,
-      "end": 5.84,
+      "start": 4.9,
+      "end": 5.06,
       "speaker": "leo"
     },
     {
       "word": "second.",
-      "start": 5.84,
-      "end": 6.3,
+      "start": 5.06,
+      "end": 5.48,
       "speaker": "leo"
     },
     {
       "word": "Let's",
-      "start": 6.98,
-      "end": 7.26,
+      "start": 5.98,
+      "end": 6.26,
       "speaker": "leo"
     },
     {
       "word": "slice",
-      "start": 7.26,
-      "end": 7.52,
+      "start": 6.26,
+      "end": 6.48,
       "speaker": "leo"
     },
     {
       "word": "the",
-      "start": 7.52,
-      "end": 7.78,
+      "start": 6.48,
+      "end": 6.72,
       "speaker": "leo"
     },
     {
       "word": "shaft",
-      "start": 7.78,
-      "end": 8.06,
-      "speaker": "leo"
-    },
-    {
-      "word": "housing",
-      "start": 8.06,
-      "end": 8.6,
+      "start": 6.72,
+      "end": 7.02,
       "speaker": "leo"
     },
     {
       "word": "open.",
-      "start": 8.6,
-      "end": 8.96,
+      "start": 7.02,
+      "end": 7.46,
       "speaker": "leo"
     },
     {
       "word": "The",
-      "start": 9.5,
-      "end": 9.56,
+      "start": 8.1,
+      "end": 8.16,
       "speaker": "leo"
     },
     {
       "word": "backup",
-      "start": 9.56,
-      "end": 9.92,
+      "start": 8.16,
+      "end": 8.6,
       "speaker": "leo"
     },
     {
-      "word": "catch",
-      "start": 9.92,
-      "end": 10.36,
+      "word": "brake",
+      "start": 8.6,
+      "end": 9.04,
       "speaker": "leo"
     },
     {
       "word": "skips",
-      "start": 10.36,
-      "end": 10.92,
+      "start": 9.04,
+      "end": 9.72,
       "speaker": "leo"
     },
     {
-      "word": "computers.",
-      "start": 10.92,
-      "end": 11.54,
+      "word": "computers",
+      "start": 9.72,
+      "end": 10.3,
+      "speaker": "leo"
+    },
+    {
+      "word": "completely.",
+      "start": 10.3,
+      "end": 11.1,
       "speaker": "leo"
     },
     {
       "word": "A",
-      "start": 12.18,
-      "end": 12.34,
+      "start": 11.66,
+      "end": 11.84,
       "speaker": "leo"
     },
     {
       "word": "separate",
-      "start": 12.34,
-      "end": 12.74,
+      "start": 11.84,
+      "end": 12.28,
       "speaker": "leo"
     },
     {
       "word": "steel",
-      "start": 12.74,
-      "end": 13.16,
+      "start": 12.28,
+      "end": 12.76,
       "speaker": "leo"
     },
     {
       "word": "loop",
-      "start": 13.16,
-      "end": 13.58,
+      "start": 12.76,
+      "end": 13.14,
       "speaker": "leo"
     },
     {
       "word": "spins",
-      "start": 13.58,
-      "end": 14.12,
+      "start": 13.14,
+      "end": 13.7,
       "speaker": "leo"
     },
     {
       "word": "this",
-      "start": 14.12,
-      "end": 14.56,
+      "start": 13.7,
+      "end": 14.08,
       "speaker": "leo"
     },
     {
       "word": "governor",
-      "start": 14.56,
-      "end": 14.94,
+      "start": 14.08,
+      "end": 14.46,
       "speaker": "leo"
     },
     {
       "word": "wheel",
-      "start": 14.94,
-      "end": 15.34,
-      "speaker": "leo"
-    },
-    {
-      "word": "right",
-      "start": 15.34,
-      "end": 15.74,
+      "start": 14.46,
+      "end": 14.8,
       "speaker": "leo"
     },
     {
       "word": "at",
-      "start": 15.74,
-      "end": 16.02,
+      "start": 14.8,
+      "end": 15.08,
+      "speaker": "leo"
+    },
+    {
+      "word": "exact",
+      "start": 15.08,
+      "end": 15.52,
       "speaker": "leo"
     },
     {
       "word": "cab",
-      "start": 16.02,
-      "end": 16.32,
+      "start": 15.52,
+      "end": 16.02,
       "speaker": "leo"
     },
     {
       "word": "speed.",
-      "start": 16.32,
-      "end": 16.8,
+      "start": 16.02,
+      "end": 16.52,
       "speaker": "leo"
     },
     {
       "word": "As",
-      "start": 17.46,
-      "end": 17.66,
+      "start": 17.1,
+      "end": 17.36,
       "speaker": "leo"
     },
     {
       "word": "the",
-      "start": 17.66,
-      "end": 17.84,
+      "start": 17.36,
+      "end": 17.54,
       "speaker": "leo"
     },
     {
-      "word": "wheel",
-      "start": 17.84,
-      "end": 18.06,
+      "word": "cab",
+      "start": 17.54,
+      "end": 17.8,
       "speaker": "leo"
     },
     {
-      "word": "spins",
-      "start": 18.06,
-      "end": 18.48,
+      "word": "speeds",
+      "start": 17.8,
+      "end": 18.22,
       "speaker": "leo"
     },
     {
-      "word": "faster,",
-      "start": 18.48,
-      "end": 19.08,
+      "word": "up,",
+      "start": 18.22,
+      "end": 18.5,
       "speaker": "leo"
     },
     {
       "word": "two",
-      "start": 19.58,
-      "end": 19.72,
+      "start": 18.96,
+      "end": 19.12,
       "speaker": "leo"
     },
     {
-      "word": "balanced",
-      "start": 19.72,
-      "end": 20.1,
+      "word": "weighted",
+      "start": 19.12,
+      "end": 19.5,
       "speaker": "leo"
     },
     {
-      "word": "weights",
-      "start": 20.1,
-      "end": 20.58,
+      "word": "arms",
+      "start": 19.5,
+      "end": 19.96,
       "speaker": "leo"
     },
     {
       "word": "swing",
-      "start": 20.58,
-      "end": 21.06,
+      "start": 19.96,
+      "end": 20.36,
       "speaker": "leo"
     },
     {
       "word": "outward.",
-      "start": 21.06,
-      "end": 21.5,
+      "start": 20.36,
+      "end": 20.8,
       "speaker": "leo"
     },
     {
       "word": "Wait,",
-      "start": 22.32,
-      "end": 22.74,
+      "start": 22.24,
+      "end": 23.0,
       "speaker": "asker"
     },
     {
       "word": "if",
-      "start": 23.14,
+      "start": 23.26,
       "end": 23.42,
       "speaker": "asker"
     },
     {
       "word": "building",
       "start": 23.42,
-      "end": 24.0,
+      "end": 23.74,
       "speaker": "asker"
     },
     {
       "word": "power",
-      "start": 24.0,
-      "end": 24.46,
+      "start": 23.74,
+      "end": 24.2,
       "speaker": "asker"
     },
     {
       "word": "cuts",
-      "start": 24.46,
-      "end": 24.76,
+      "start": 24.2,
+      "end": 24.54,
       "speaker": "asker"
     },
     {
       "word": "out",
-      "start": 24.76,
-      "end": 24.98,
+      "start": 24.54,
+      "end": 24.78,
       "speaker": "asker"
     },
     {
       "word": "too,",
-      "start": 24.98,
-      "end": 25.36,
+      "start": 24.78,
+      "end": 25.4,
       "speaker": "asker"
     },
     {
@@ -342,451 +342,433 @@
     {
       "word": "it",
       "start": 26.08,
-      "end": 26.26,
+      "end": 26.24,
       "speaker": "asker"
     },
     {
       "word": "fail?",
-      "start": 26.26,
-      "end": 26.62,
+      "start": 26.24,
+      "end": 26.48,
       "speaker": "asker"
     },
     {
       "word": "Zero",
-      "start": 27.48,
-      "end": 28.0,
+      "start": 26.48,
+      "end": 27.18,
       "speaker": "leo"
     },
     {
       "word": "power",
-      "start": 28.0,
-      "end": 28.62,
+      "start": 27.18,
+      "end": 27.76,
       "speaker": "leo"
     },
     {
       "word": "needed.",
-      "start": 28.62,
-      "end": 29.18,
+      "start": 27.76,
+      "end": 28.26,
       "speaker": "leo"
     },
     {
-      "word": "The",
-      "start": 29.18,
-      "end": 29.92,
-      "speaker": "leo"
-    },
-    {
-      "word": "drop",
-      "start": 29.92,
-      "end": 30.22,
+      "word": "Gravity",
+      "start": 28.96,
+      "end": 29.26,
       "speaker": "leo"
     },
     {
       "word": "itself",
-      "start": 30.22,
-      "end": 30.78,
+      "start": 29.26,
+      "end": 29.82,
       "speaker": "leo"
     },
     {
       "word": "arms",
-      "start": 30.78,
-      "end": 31.62,
+      "start": 29.82,
+      "end": 30.56,
       "speaker": "leo"
     },
     {
       "word": "the",
-      "start": 31.62,
-      "end": 31.88,
+      "start": 30.56,
+      "end": 30.8,
       "speaker": "leo"
     },
     {
       "word": "lock.",
-      "start": 31.88,
-      "end": 32.14,
+      "start": 30.8,
+      "end": 31.04,
       "speaker": "leo"
     },
     {
       "word": "Past",
-      "start": 32.82,
-      "end": 33.26,
+      "start": 31.82,
+      "end": 32.18,
       "speaker": "leo"
     },
     {
-      "word": "roughly",
-      "start": 33.26,
-      "end": 33.72,
-      "speaker": "leo"
-    },
-    {
-      "word": "twenty-five",
-      "start": 33.72,
-      "end": 34.507,
+      "word": "25",
+      "start": 32.18,
+      "end": 33.08,
       "speaker": "leo"
     },
     {
       "word": "percent",
-      "start": 34.507,
-      "end": 35.293,
+      "start": 33.08,
+      "end": 33.54,
       "speaker": "leo"
     },
     {
       "word": "overspeed,",
-      "start": 35.293,
-      "end": 36.08,
+      "start": 33.54,
+      "end": 34.34,
       "speaker": "leo"
     },
     {
       "word": "those",
-      "start": 36.62,
-      "end": 36.8,
+      "start": 34.86,
+      "end": 35.08,
       "speaker": "leo"
     },
     {
       "word": "weights",
-      "start": 36.8,
-      "end": 37.16,
+      "start": 35.08,
+      "end": 35.42,
       "speaker": "leo"
     },
     {
       "word": "flip",
-      "start": 37.16,
-      "end": 37.64,
+      "start": 35.42,
+      "end": 35.9,
       "speaker": "leo"
     },
     {
       "word": "and",
-      "start": 37.64,
-      "end": 38.2,
+      "start": 35.9,
+      "end": 36.5,
       "speaker": "leo"
     },
     {
       "word": "clamp",
-      "start": 38.2,
-      "end": 38.58,
+      "start": 36.5,
+      "end": 36.88,
       "speaker": "leo"
     },
     {
       "word": "the",
-      "start": 38.58,
-      "end": 38.92,
+      "start": 36.88,
+      "end": 37.2,
       "speaker": "leo"
     },
     {
       "word": "governor",
-      "start": 38.92,
-      "end": 39.28,
+      "start": 37.2,
+      "end": 37.64,
       "speaker": "leo"
     },
     {
       "word": "rope",
-      "start": 39.28,
-      "end": 39.64,
+      "start": 37.64,
+      "end": 38.02,
       "speaker": "leo"
     },
     {
       "word": "tight.",
-      "start": 39.64,
-      "end": 40.04,
+      "start": 38.02,
+      "end": 38.5,
       "speaker": "leo"
     },
     {
       "word": "The",
-      "start": 40.78,
-      "end": 40.96,
+      "start": 39.24,
+      "end": 39.44,
       "speaker": "leo"
     },
     {
       "word": "cab",
-      "start": 40.96,
-      "end": 41.24,
+      "start": 39.44,
+      "end": 39.74,
       "speaker": "leo"
     },
     {
       "word": "keeps",
-      "start": 41.24,
-      "end": 41.76,
+      "start": 39.74,
+      "end": 40.2,
       "speaker": "leo"
     },
     {
-      "word": "sliding",
-      "start": 41.76,
-      "end": 42.18,
-      "speaker": "leo"
-    },
-    {
-      "word": "down,",
-      "start": 42.18,
-      "end": 42.66,
+      "word": "dropping,",
+      "start": 40.2,
+      "end": 40.66,
       "speaker": "leo"
     },
     {
       "word": "so",
-      "start": 42.66,
-      "end": 43.28,
+      "start": 41.06,
+      "end": 41.26,
       "speaker": "leo"
     },
     {
       "word": "that",
-      "start": 43.28,
-      "end": 43.58,
+      "start": 41.26,
+      "end": 41.5,
       "speaker": "leo"
     },
     {
       "word": "locked",
-      "start": 43.58,
-      "end": 44.0,
+      "start": 41.5,
+      "end": 41.98,
       "speaker": "leo"
     },
     {
       "word": "rope",
-      "start": 44.0,
-      "end": 44.44,
+      "start": 41.98,
+      "end": 42.4,
       "speaker": "leo"
     },
     {
       "word": "yanks",
-      "start": 44.44,
-      "end": 45.06,
+      "start": 42.4,
+      "end": 43.04,
       "speaker": "leo"
     },
     {
       "word": "a",
-      "start": 45.06,
-      "end": 45.34,
+      "start": 43.04,
+      "end": 43.34,
       "speaker": "leo"
     },
     {
       "word": "steel",
-      "start": 45.34,
-      "end": 45.72,
+      "start": 43.34,
+      "end": 43.72,
       "speaker": "leo"
     },
     {
       "word": "linkage",
-      "start": 45.72,
-      "end": 46.22,
+      "start": 43.72,
+      "end": 44.28,
       "speaker": "leo"
     },
     {
       "word": "underneath.",
-      "start": 46.22,
-      "end": 47.04,
+      "start": 44.28,
+      "end": 45.06,
       "speaker": "leo"
     },
     {
       "word": "Watch",
-      "start": 48.38,
-      "end": 48.74,
+      "start": 46.0,
+      "end": 46.38,
       "speaker": "leo"
     },
     {
-      "word": "this",
-      "start": 48.74,
-      "end": 49.16,
-      "speaker": "leo"
-    },
-    {
-      "word": "wedge",
-      "start": 49.16,
-      "end": 49.5,
-      "speaker": "leo"
-    },
-    {
-      "word": "drive",
-      "start": 49.5,
-      "end": 50.18,
-      "speaker": "leo"
-    },
-    {
-      "word": "straight",
-      "start": 50.18,
-      "end": 50.9,
-      "speaker": "leo"
-    },
-    {
-      "word": "up.",
-      "start": 50.9,
-      "end": 51.34,
-      "speaker": "leo"
-    },
-    {
-      "word": "Right",
-      "start": 51.92,
-      "end": 52.2,
-      "speaker": "leo"
-    },
-    {
-      "word": "as",
-      "start": 52.2,
-      "end": 52.5,
-      "speaker": "leo"
-    },
-    {
-      "word": "both",
-      "start": 52.5,
-      "end": 52.84,
-      "speaker": "leo"
-    },
-    {
-      "word": "jaws",
-      "start": 52.84,
-      "end": 53.24,
-      "speaker": "leo"
-    },
-    {
-      "word": "pinch",
-      "start": 53.24,
-      "end": 53.74,
-      "speaker": "leo"
-    },
-    {
-      "word": "the",
-      "start": 53.74,
-      "end": 54.1,
+      "word": "these",
+      "start": 46.38,
+      "end": 46.72,
       "speaker": "leo"
     },
     {
       "word": "steel",
-      "start": 54.1,
-      "end": 54.52,
+      "start": 46.72,
+      "end": 47.32,
       "speaker": "leo"
     },
     {
-      "word": "rails,",
-      "start": 54.52,
-      "end": 54.94,
+      "word": "wedges",
+      "start": 47.32,
+      "end": 47.86,
       "speaker": "leo"
     },
     {
-      "word": "sliding",
-      "start": 55.72,
-      "end": 55.98,
+      "word": "drive",
+      "start": 47.86,
+      "end": 48.4,
+      "speaker": "leo"
+    },
+    {
+      "word": "up.",
+      "start": 48.4,
+      "end": 48.86,
+      "speaker": "leo"
+    },
+    {
+      "word": "Both",
+      "start": 49.38,
+      "end": 49.74,
+      "speaker": "leo"
+    },
+    {
+      "word": "jaws",
+      "start": 49.74,
+      "end": 50.2,
+      "speaker": "leo"
+    },
+    {
+      "word": "clamp",
+      "start": 50.2,
+      "end": 50.86,
+      "speaker": "leo"
+    },
+    {
+      "word": "the",
+      "start": 50.86,
+      "end": 51.22,
+      "speaker": "leo"
+    },
+    {
+      "word": "guide",
+      "start": 51.22,
+      "end": 51.56,
+      "speaker": "leo"
+    },
+    {
+      "word": "rails.",
+      "start": 51.56,
+      "end": 51.96,
+      "speaker": "leo"
+    },
+    {
+      "word": "Sliding",
+      "start": 52.6,
+      "end": 53.16,
       "speaker": "leo"
     },
     {
       "word": "friction",
-      "start": 55.98,
-      "end": 56.64,
+      "start": 53.16,
+      "end": 53.72,
       "speaker": "leo"
     },
     {
       "word": "brings",
-      "start": 56.64,
-      "end": 57.14,
+      "start": 53.72,
+      "end": 54.14,
       "speaker": "leo"
     },
     {
       "word": "the",
-      "start": 57.14,
-      "end": 57.4,
+      "start": 54.14,
+      "end": 54.42,
       "speaker": "leo"
     },
     {
       "word": "cab",
-      "start": 57.4,
-      "end": 57.72,
+      "start": 54.42,
+      "end": 54.7,
       "speaker": "leo"
     },
     {
       "word": "to",
-      "start": 57.72,
-      "end": 58.0,
+      "start": 54.7,
+      "end": 55.0,
       "speaker": "leo"
     },
     {
       "word": "a",
-      "start": 58.0,
-      "end": 58.14,
+      "start": 55.0,
+      "end": 55.18,
       "speaker": "leo"
     },
     {
       "word": "smooth",
-      "start": 58.14,
-      "end": 58.52,
+      "start": 55.18,
+      "end": 55.56,
       "speaker": "leo"
     },
     {
       "word": "stop.",
-      "start": 58.52,
-      "end": 59.08,
+      "start": 55.56,
+      "end": 56.28,
       "speaker": "leo"
     },
     {
       "word": "The",
-      "start": 59.18,
-      "end": 60.1,
+      "start": 56.96,
+      "end": 57.24,
       "speaker": "leo"
     },
     {
       "word": "harder",
-      "start": 60.1,
-      "end": 60.48,
-      "speaker": "leo"
-    },
-    {
-      "word": "it",
-      "start": 60.48,
-      "end": 60.7,
-      "speaker": "leo"
-    },
-    {
-      "word": "drops,",
-      "start": 60.7,
-      "end": 61.06,
+      "start": 57.24,
+      "end": 57.56,
       "speaker": "leo"
     },
     {
       "word": "the",
-      "start": 61.5,
-      "end": 61.58,
+      "start": 57.56,
+      "end": 57.82,
+      "speaker": "leo"
+    },
+    {
+      "word": "cab",
+      "start": 57.82,
+      "end": 58.12,
+      "speaker": "leo"
+    },
+    {
+      "word": "drops,",
+      "start": 58.12,
+      "end": 58.52,
+      "speaker": "leo"
+    },
+    {
+      "word": "the",
+      "start": 59.04,
+      "end": 59.1,
       "speaker": "leo"
     },
     {
       "word": "tighter",
-      "start": 61.58,
-      "end": 62.06,
+      "start": 59.1,
+      "end": 59.52,
       "speaker": "leo"
     },
     {
-      "word": "it",
-      "start": 62.06,
-      "end": 62.26,
+      "word": "those",
+      "start": 59.52,
+      "end": 59.92,
       "speaker": "leo"
     },
     {
-      "word": "grabs.",
-      "start": 62.26,
-      "end": 62.58,
+      "word": "jaws",
+      "start": 59.92,
+      "end": 60.24,
+      "speaker": "leo"
+    },
+    {
+      "word": "grab.",
+      "start": 60.24,
+      "end": 60.8,
       "speaker": "leo"
     },
     {
       "word": "Even",
-      "start": 62.58,
-      "end": 63.56,
+      "start": 61.44,
+      "end": 61.72,
       "speaker": "leo"
     },
     {
-      "word": "when",
-      "start": 63.56,
-      "end": 63.86,
+      "word": "with",
+      "start": 61.72,
+      "end": 62.0,
       "speaker": "leo"
     },
     {
-      "word": "that",
-      "start": 63.86,
-      "end": 64.08,
+      "word": "zero",
+      "start": 62.0,
+      "end": 62.44,
       "speaker": "leo"
     },
     {
-      "word": "cable",
-      "start": 64.08,
-      "end": 64.54,
+      "word": "cables",
+      "start": 62.44,
+      "end": 62.92,
       "speaker": "leo"
     },
     {
-      "word": "snaps.",
-      "start": 64.54,
-      "end": 65.04,
+      "word": "left.",
+      "start": 62.92,
+      "end": 63.36,
       "speaker": "leo"
     }
   ]

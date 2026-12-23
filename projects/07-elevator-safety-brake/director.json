@@ -1,12 +1,12 @@
 {
   "hookBeat": {
     "enabled": true,
-    "start": 0.0,
-    "end": 6.55,
+    "start": 0,
+    "end": 5.82,
     "headline": "CABLE SNAPPED — WHY DIDN'T IT FALL?",
     "accentWords": [
       "SNAPPED",
-      "FALL?"
+      "FALL"
     ],
     "mode": "in_media_res_failure",
     "rewindToSec": null,
@@ -14,49 +14,53 @@
   },
   "hookSfx": {
     "enabled": true,
-    "time": 0.0,
-    "type": "leak_hiss_snap",
-    "durationSec": 0.36,
-    "pan": 0.0,
-    "gain": 0.94,
+    "time": 0,
+    "type": "elevator_ding",
+    "durationSec": 0.34,
+    "pan": 0,
+    "gain": 0.96,
     "file": null
   },
   "audioTheme": "workshop_perc",
+  "bgm": {
+    "mode": "auto",
+    "sfxGain": 1.25
+  },
   "audioStates": [
     {
-      "start": 0.0,
-      "end": 6.9,
+      "start": 0,
+      "end": 6.05,
       "state": "fault"
     },
     {
-      "start": 6.9,
-      "end": 47.05,
+      "start": 6.05,
+      "end": 45.1,
       "state": "neutral"
     },
     {
-      "start": 48.35,
-      "end": 65.88,
+      "start": 46.02,
+      "end": 64.08,
       "state": "solved"
     }
   ],
   "silenceDrops": [
     {
-      "start": 47.05,
-      "end": 48.32,
-      "floorDb": -42
+      "start": 45.1,
+      "end": 45.98,
+      "floorDb": -32
     }
   ],
   "ending": {
     "mode": "seamless_loop",
     "loopMatchPose": true,
     "loopPhaseCycles": 6,
-    "loopCloseStartSec": 63.5,
+    "loopCloseStartSec": 61.9,
     "loopTailFoldSec": 0.08
   },
   "theme": "drafting_paper",
   "staging": {
     "enabled": true,
-    "preset": "workshop_bench",
+    "preset": "blueprint_rig",
     "props": true
   },
   "background": {
@@ -70,7 +74,7 @@
     "frame": true
   },
   "subtitlesStyle": {
-    "bottomPct": 11
+    "bottomPct": 29
   },
   "palette": {
     "ground": "#F3F0EA",
@@ -93,20 +97,23 @@
       "id": "hook-cable-snap",
       "layout": "card",
       "file": "clips/hook_cable_snap.mp4",
-      "start": 0.0,
-      "end": 6.62,
-      "clipStart": 0.0,
-      "playbackRate": 1.0,
-      "loop": true,
-      "enterSec": 0.0,
-      "exitSec": 0.34,
+      "start": 0,
+      "end": 5.85,
+      "clipStart": 0.29,
+      "playbackRate": 1,
+      "loop": false,
+      "enterSec": 0,
+      "exitSec": 0.48,
+      "exitStyle": "tv_off",
       "fit": "cover",
-      "objectPosition": "50% 50%",
-      "topPx": 236,
-      "heightPx": 468,
+      "objectPosition": "50% 42%",
+      "centerY": true,
+      "topPx": 480,
+      "heightPx": 960,
+      "sideMarginPx": 205,
       "borderWidth": 4,
-      "badge": "REAL INCIDENT · HOISTWAY",
-      "caption": "MAIN TRACTION CABLE SNAP",
+      "badge": "ILLUSTRATION · HOISTWAY DROP TEST",
+      "caption": "CABLE SNAP · FREEFALL TEST",
       "tone": "fault",
       "showTimecode": true
     },
@@ -114,18 +121,19 @@
       "id": "proof-rail-lock",
       "layout": "split_top",
       "file": "clips/proof_rail_lock.mp4",
-      "start": 51.9,
-      "end": 57.6,
-      "clipStart": 0.0,
+      "start": 50.5,
+      "end": 56.4,
+      "clipStart": 0,
       "playbackRate": 0.95,
       "loop": false,
       "enterSec": 0.32,
-      "exitSec": 0.36,
+      "exitSec": 0.48,
+      "exitStyle": "tv_off",
       "fit": "cover",
       "objectPosition": "50% 50%",
       "heightPx": 740,
       "borderWidth": 5,
-      "badge": "REAL PROOF · DROP TEST",
+      "badge": "ILLUSTRATION · RAIL BRAKE TEST",
       "caption": "PROGRESSIVE WEDGE LOCKING STEEL RAIL",
       "seamLabel": "3D CUTAWAY SYNC ↓",
       "tone": "solved",
@@ -134,186 +142,344 @@
   ],
   "masterClock": [
     {
-      "t": 0.0,
-      "speed": 1.0
+      "t": 0,
+      "speed": 1
     },
     {
-      "t": 6.65,
+      "t": 5.95,
       "speed": 0.65
     },
     {
-      "t": 34.0,
+      "t": 32.5,
       "speed": 0.45
     },
     {
-      "t": 48.35,
+      "t": 46.05,
       "speed": 0.85
     },
     {
-      "t": 58.0,
-      "speed": 1.0
+      "t": 56.5,
+      "speed": 1
     },
     {
-      "t": 65.88,
-      "speed": 1.0
+      "t": 64.08,
+      "speed": 1
     }
   ],
   "cameraKeys": [
     {
-      "t": 0.0,
-      "pos": [0.0, 3.85, 15.6],
-      "target": [0.0, 3.45, 0.0],
+      "t": 0,
+      "pos": [
+        0,
+        3.05,
+        16.8
+      ],
+      "target": [
+        0,
+        2.65,
+        0
+      ],
       "vScale": 2.15,
       "ease": "hold"
     },
     {
-      "t": 6.2,
-      "pos": [0.0, 3.85, 15.6],
-      "target": [0.0, 3.45, 0.0],
+      "t": 5.6,
+      "pos": [
+        0,
+        3.05,
+        16.8
+      ],
+      "target": [
+        0,
+        2.65,
+        0
+      ],
       "vScale": 2.15,
       "ease": "punch_in"
     },
     {
-      "t": 7.6,
-      "pos": [1.85, 3.15, 10.8],
-      "target": [0.0, 2.75, 0.0],
+      "t": 7,
+      "pos": [
+        1.85,
+        3.15,
+        10.8
+      ],
+      "target": [
+        0,
+        2.75,
+        0
+      ],
       "vScale": 2.15,
       "ease": "smooth"
     },
     {
-      "t": 11.8,
-      "pos": [1.85, 3.15, 10.8],
-      "target": [0.0, 2.75, 0.0],
+      "t": 11.4,
+      "pos": [
+        1.85,
+        3.15,
+        10.8
+      ],
+      "target": [
+        0,
+        2.75,
+        0
+      ],
       "vScale": 2.15,
       "ease": "smooth"
     },
     {
-      "t": 13.4,
-      "pos": [1.25, 4.15, 7.8],
-      "target": [-0.32, 3.88, 0.0],
+      "t": 13,
+      "pos": [
+        1.25,
+        4.15,
+        7.8
+      ],
+      "target": [
+        -0.32,
+        3.88,
+        0
+      ],
       "vScale": 2.15,
       "ease": "smooth"
     },
     {
-      "t": 21.8,
-      "pos": [-0.95, 4.12, 7.9],
-      "target": [-0.28, 3.88, 0.0],
+      "t": 21,
+      "pos": [
+        -0.95,
+        4.12,
+        7.9
+      ],
+      "target": [
+        -0.28,
+        3.88,
+        0
+      ],
       "vScale": 2.15,
       "ease": "smooth"
     },
     {
-      "t": 27.3,
-      "pos": [-0.95, 4.12, 7.9],
-      "target": [-0.28, 3.88, 0.0],
+      "t": 26.6,
+      "pos": [
+        -0.95,
+        4.12,
+        7.9
+      ],
+      "target": [
+        -0.28,
+        3.88,
+        0
+      ],
       "vScale": 2.15,
       "ease": "punch_in"
     },
     {
-      "t": 33.2,
-      "pos": [-1.25, 4.05, 6.8],
-      "target": [-0.36, 3.92, 0.0],
+      "t": 31.8,
+      "pos": [
+        -1.25,
+        4.05,
+        6.8
+      ],
+      "target": [
+        -0.36,
+        3.92,
+        0
+      ],
       "vScale": 2.15,
       "ease": "smooth"
     },
     {
-      "t": 39.8,
-      "pos": [-1.25, 4.05, 6.8],
-      "target": [-0.36, 3.92, 0.0],
+      "t": 38.6,
+      "pos": [
+        -1.25,
+        4.05,
+        6.8
+      ],
+      "target": [
+        -0.36,
+        3.92,
+        0
+      ],
       "vScale": 2.15,
       "ease": "smooth"
     },
     {
-      "t": 41.6,
-      "pos": [1.45, 2.15, 7.2],
-      "target": [-0.08, 1.75, 0.0],
+      "t": 40.4,
+      "pos": [
+        1.45,
+        2.15,
+        7.2
+      ],
+      "target": [
+        -0.08,
+        1.75,
+        0
+      ],
       "vScale": 2.15,
       "followAnchor": "safety_linkage",
-      "targetOffset": [-0.08, 0.3, 0.0],
+      "targetOffset": [
+        -0.08,
+        0.3,
+        0
+      ],
       "ease": "smooth"
     },
     {
-      "t": 47.4,
-      "pos": [1.15, 1.85, 6.5],
-      "target": [0.0, 1.38, 0.0],
+      "t": 45.3,
+      "pos": [
+        1.15,
+        1.85,
+        6.5
+      ],
+      "target": [
+        0,
+        1.38,
+        0
+      ],
       "vScale": 2.15,
       "ease": "punch_in"
     },
     {
-      "t": 48.6,
-      "pos": [0.55, 1.48, 6.4],
-      "target": [0.0, 1.15, 0.0],
+      "t": 46.3,
+      "pos": [
+        0.55,
+        1.48,
+        6.4
+      ],
+      "target": [
+        0,
+        1.15,
+        0
+      ],
       "vScale": 2.15,
       "ease": "smooth"
     },
     {
-      "t": 51.7,
-      "pos": [0.55, 1.48, 6.4],
-      "target": [0.0, 1.15, 0.0],
+      "t": 50.1,
+      "pos": [
+        0.55,
+        1.48,
+        6.4
+      ],
+      "target": [
+        0,
+        1.15,
+        0
+      ],
       "vScale": 2.15,
       "ease": "smooth"
     },
     {
-      "t": 52.35,
-      "pos": [0.4, 2.52, 9.1],
-      "target": [0.0, 2.24, 0.0],
+      "t": 50.8,
+      "pos": [
+        0.4,
+        2.52,
+        9.1
+      ],
+      "target": [
+        0,
+        2.24,
+        0
+      ],
       "vScale": 2.15,
       "ease": "hold"
     },
     {
-      "t": 57.3,
-      "pos": [0.4, 2.52, 9.1],
-      "target": [0.0, 2.24, 0.0],
+      "t": 56.2,
+      "pos": [
+        0.4,
+        2.52,
+        9.1
+      ],
+      "target": [
+        0,
+        2.24,
+        0
+      ],
       "vScale": 2.15,
       "ease": "smooth"
     },
     {
-      "t": 59.0,
-      "pos": [1.6, 2.6, 9.8],
-      "target": [0.0, 2.35, 0.0],
+      "t": 57.6,
+      "pos": [
+        1.6,
+        2.6,
+        9.8
+      ],
+      "target": [
+        0,
+        2.35,
+        0
+      ],
       "vScale": 2.15,
       "ease": "smooth"
     },
     {
-      "t": 63.2,
-      "pos": [1.1, 3.15, 12.0],
-      "target": [0.0, 2.9, 0.0],
+      "t": 61.6,
+      "pos": [
+        1.1,
+        3.15,
+        12
+      ],
+      "target": [
+        0,
+        2.9,
+        0
+      ],
       "vScale": 2.15,
       "ease": "smooth"
     },
     {
-      "t": 65.88,
-      "pos": [0.0, 3.85, 15.6],
-      "target": [0.0, 3.45, 0.0],
+      "t": 64.08,
+      "pos": [
+        0,
+        3.05,
+        16.8
+      ],
+      "target": [
+        0,
+        2.65,
+        0
+      ],
       "vScale": 2.15
     }
   ],
   "cameraShakes": [
     {
-      "t": 0.0,
-      "duration": 0.28,
-      "intensity": 0.09,
-      "freq": 38
+      "t": 0.04,
+      "duration": 0.32,
+      "intensity": 0.11,
+      "freq": 42
     },
     {
-      "t": 38.2,
-      "duration": 0.24,
-      "intensity": 0.075,
+      "t": 1.26,
+      "duration": 0.26,
+      "intensity": 0.085,
+      "freq": 36
+    },
+    {
+      "t": 37,
+      "duration": 0.26,
+      "intensity": 0.08,
       "freq": 34
     },
     {
-      "t": 52.2,
-      "duration": 0.34,
-      "intensity": 0.095,
+      "t": 50.45,
+      "duration": 0.38,
+      "intensity": 0.105,
       "freq": 40
     }
   ],
   "sectionCuts": [
     {
-      "start": 6.45,
-      "end": 64.9,
+      "start": 5.85,
+      "end": 63.1,
       "rampSec": 0.5,
       "mode": "plane",
-      "normal": [0, 0, 1],
+      "normal": [
+        0,
+        0,
+        1
+      ],
       "offsetOpen": 0.1,
       "offsetClosed": 0.92
     }
@@ -321,68 +487,91 @@
   "dyeEvents": [
     {
       "system": "energy",
-      "origin": [0.0, 4.38, 0.0],
-      "start": 12.2,
+      "origin": [
+        0,
+        4.38,
+        0
+      ],
+      "start": 11.7,
       "duration": 1.3,
-      "maxRadius": 6.0,
-      "end": 64.4
+      "maxRadius": 6,
+      "end": 62.6
     },
     {
       "system": "control",
-      "origin": [0.35, 4.48, 0.14],
-      "start": 18.2,
+      "origin": [
+        0.35,
+        4.48,
+        0.14
+      ],
+      "start": 18.6,
       "duration": 1.2,
       "maxRadius": 4.2,
-      "end": 64.4
+      "end": 62.6
     },
     {
       "system": "transmission",
-      "origin": [0.0, 1.65, 0.22],
-      "start": 41.2,
+      "origin": [
+        0,
+        1.65,
+        0.22
+      ],
+      "start": 41,
       "duration": 1.2,
       "maxRadius": 4.5,
-      "end": 64.4
+      "end": 62.6
     },
     {
       "system": "accent",
-      "origin": [0.0, 1.05, 0.12],
-      "start": 48.35,
+      "origin": [
+        0,
+        1.05,
+        0.12
+      ],
+      "start": 46.05,
       "duration": 0.9,
       "maxRadius": 4.8,
-      "end": 64.4
+      "end": 62.6
     }
   ],
   "focusModes": [
     {
-      "start": 27.4,
-      "end": 46.8,
+      "start": 26.5,
+      "end": 45.2,
       "rampSec": 0.4,
-      "keepSystems": ["control", "transmission", "energy"]
+      "keepSystems": [
+        "control",
+        "transmission",
+        "energy"
+      ]
     },
     {
-      "start": 48.35,
-      "end": 58.6,
+      "start": 46.05,
+      "end": 57.2,
       "rampSec": 0.35,
-      "keepSystems": ["accent", "transmission"]
+      "keepSystems": [
+        "accent",
+        "transmission"
+      ]
     }
   ],
   "characters": {
-    "askerId": "asker_base",
+    "askerId": "asker_female",
     "leo": [
       {
-        "start": 0.0,
-        "end": 6.55,
+        "start": 0,
+        "end": 5.85,
         "mode": "normal",
         "anchor": "floor_left",
         "attach": "static_perch",
         "pose": "explaining",
         "eye": "neutral",
         "facing": "right",
-        "worldHeight": 1.75
+        "worldHeight": 1.84
       },
       {
-        "start": 6.55,
-        "end": 7.25,
+        "start": 5.85,
+        "end": 6.55,
         "mode": "dive_in",
         "fromAnchor": "floor_left",
         "toAnchor": "cutaway_rim",
@@ -390,12 +579,12 @@
         "eye": "wide",
         "facing": "right",
         "hopArcHeight": 1.05,
-        "fromWorldHeight": 1.75,
+        "fromWorldHeight": 1.84,
         "toScreenHeightPct": 0.18
       },
       {
-        "start": 7.25,
-        "end": 18.0,
+        "start": 6.55,
+        "end": 17.1,
         "mode": "miniature",
         "anchor": "cutaway_rim",
         "attach": "static_perch",
@@ -405,8 +594,8 @@
         "screenHeightPct": 0.18
       },
       {
-        "start": 18.0,
-        "end": 27.3,
+        "start": 17.1,
+        "end": 26.48,
         "mode": "miniature",
         "anchor": "cutaway_rim",
         "attach": "static_perch",
@@ -416,8 +605,8 @@
         "screenHeightPct": 0.18
       },
       {
-        "start": 27.3,
-        "end": 40.2,
+        "start": 26.48,
+        "end": 38.75,
         "mode": "miniature",
         "anchor": "cutaway_rim",
         "attach": "static_perch",
@@ -427,8 +616,8 @@
         "screenHeightPct": 0.18
       },
       {
-        "start": 40.2,
-        "end": 40.85,
+        "start": 38.75,
+        "end": 39.35,
         "mode": "dive_in",
         "fromAnchor": "cutaway_rim",
         "toAnchor": "linkage_ride",
@@ -440,8 +629,8 @@
         "toScreenHeightPct": 0.17
       },
       {
-        "start": 40.85,
-        "end": 48.3,
+        "start": 39.35,
+        "end": 46,
         "mode": "miniature",
         "anchor": "linkage_ride",
         "attach": "dynamic_ride",
@@ -451,8 +640,8 @@
         "screenHeightPct": 0.17
       },
       {
-        "start": 48.3,
-        "end": 59.0,
+        "start": 46,
+        "end": 57.2,
         "mode": "miniature",
         "anchor": "linkage_ride",
         "attach": "dynamic_ride",
@@ -462,8 +651,8 @@
         "screenHeightPct": 0.17
       },
       {
-        "start": 59.0,
-        "end": 63.4,
+        "start": 57.2,
+        "end": 61.8,
         "mode": "miniature",
         "anchor": "linkage_ride",
         "attach": "dynamic_ride",
@@ -473,63 +662,63 @@
         "screenHeightPct": 0.17
       },
       {
-        "start": 63.4,
-        "end": 65.88,
+        "start": 61.8,
+        "end": 64.08,
         "mode": "normal",
         "anchor": "floor_left",
         "attach": "static_perch",
         "pose": "explaining",
         "eye": "neutral",
         "facing": "right",
-        "worldHeight": 1.75
+        "worldHeight": 1.84
       }
     ],
     "asker": [
       {
-        "start": 0.0,
-        "end": 6.55,
+        "start": 0,
+        "end": 5.85,
         "mode": "normal",
         "anchor": "floor_right",
         "attach": "static_perch",
         "pose": "surprised",
         "facing": "left",
-        "worldHeight": 1.72
+        "worldHeight": 1.82
       },
       {
         "start": 22.15,
-        "end": 27.1,
+        "end": 26.55,
         "mode": "peek_in",
         "corner": "top_right",
         "pose": "skeptical"
       },
       {
-        "start": 63.4,
-        "end": 65.88,
+        "start": 61.8,
+        "end": 64.08,
         "mode": "normal",
         "anchor": "floor_right",
         "attach": "static_perch",
         "pose": "surprised",
         "facing": "left",
-        "worldHeight": 1.72
+        "worldHeight": 1.82
       }
     ]
   },
   "figHeaders": [
     {
-      "start": 7.1,
-      "end": 51.85,
+      "start": 6.5,
+      "end": 50.45,
       "text": "FIG. 1 · OVERSPEED GOVERNOR & RAIL SAFETY CUTAWAY"
     },
     {
-      "start": 57.7,
-      "end": 64.2,
+      "start": 56.5,
+      "end": 62.6,
       "text": "FIG. 1 · SELF-ENERGIZING WEDGE LOCK · ZERO POWER"
     }
   ],
   "topCards": [
     {
-      "start": 9.3,
-      "end": 12.1,
+      "start": 8.15,
+      "end": 11.35,
       "variant": "fact",
       "icon": "no_spark",
       "eyebrow": "FAILSAFE PHYSICS",
@@ -550,10 +739,13 @@
       "title": "GOVERNOR WHEEL",
       "line": "Spins at exact cab speed via steel loop",
       "system": "energy",
-      "start": 13.4,
-      "dimAt": 19.6,
-      "end": 26.8,
-      "pinPos": [0.74, 0.16]
+      "start": 13,
+      "dimAt": 17.2,
+      "end": 18.85,
+      "pinPos": [
+        0.74,
+        0.16
+      ]
     },
     {
       "id": "flyweights",
@@ -561,10 +753,13 @@
       "title": "FLYWEIGHTS",
       "line": "Centrifugal force swings both weights outward",
       "system": "control",
-      "start": 19.4,
-      "dimAt": 32.5,
-      "end": 37.5,
-      "pinPos": [0.76, 0.24]
+      "start": 18.9,
+      "dimAt": 31.2,
+      "end": 36.2,
+      "pinPos": [
+        0.76,
+        0.24
+      ]
     },
     {
       "id": "rope-clamp",
@@ -572,10 +767,13 @@
       "title": "ROPE CLAMP",
       "line": "Locks the governor rope tight at +25% speed",
       "system": "control",
-      "start": 37.8,
-      "dimAt": 40.5,
-      "end": 41.8,
-      "pinPos": [0.24, 0.22]
+      "start": 36.5,
+      "dimAt": 39.2,
+      "end": 40.6,
+      "pinPos": [
+        0.24,
+        0.22
+      ]
     },
     {
       "id": "safety-linkage",
@@ -583,10 +781,13 @@
       "title": "STEEL LINKAGE",
       "line": "Locked rope yanks actuator arm upward",
       "system": "transmission",
-      "start": 43.2,
-      "dimAt": 47.4,
-      "end": 51.6,
-      "pinPos": [0.74, 0.28]
+      "start": 42.2,
+      "dimAt": 45.8,
+      "end": 50.2,
+      "pinPos": [
+        0.74,
+        0.28
+      ]
     },
     {
       "id": "tapered-wedge",
@@ -594,16 +795,19 @@
       "title": "TAPERED WEDGE",
       "line": "Drives up to pinch both steel rails tight",
       "system": "accent",
-      "start": 48.6,
-      "dimAt": 57.5,
-      "end": 62.6,
-      "pinPos": [0.75, 0.42]
+      "start": 46.2,
+      "dimAt": 56.5,
+      "end": 61.2,
+      "pinPos": [
+        0.75,
+        0.42
+      ]
     }
   ],
   "comparisons": [
     {
-      "start": 33.4,
-      "end": 36.8,
+      "start": 31.85,
+      "end": 34.85,
       "value": "+25%",
       "note": "OVERSPEED MECHANICAL TRIP",
       "align": "center",
@@ -620,8 +824,8 @@
       "unit": "%",
       "min": 0,
       "max": 140,
-      "start": 13.2,
-      "end": 51.8,
+      "start": 13,
+      "end": 50.4,
       "corner": "top_left",
       "system": "energy",
       "decimals": 0
@@ -634,8 +838,8 @@
       "unit": " kN",
       "min": 0,
       "max": 85,
-      "start": 51.9,
-      "end": 62.6,
+      "start": 50.5,
+      "end": 61.2,
       "corner": "top_left",
       "system": "accent",
       "decimals": 0
@@ -648,79 +852,150 @@
   },
   "emphasisWords": [
     "snapped",
-    "falling",
+    "fall",
+    "brake",
     "computers",
     "governor",
     "outward",
     "power",
     "zero",
+    "gravity",
     "overspeed",
     "clamp",
+    "dropping",
     "linkage",
-    "wedge",
-    "pinch",
+    "wedges",
+    "jaws",
     "friction",
-    "tighter"
+    "tighter",
+    "grab"
   ],
   "sfx": [
     {
-      "t": 6.65,
-      "type": "cut_swish",
-      "pan": 0.0,
-      "gain": 0.65
+      "t": 0.04,
+      "type": "cable_snap",
+      "durationSec": 0.65,
+      "pan": 0,
+      "gain": 1.05
     },
     {
-      "t": 6.8,
-      "type": "pop_shrink",
-      "pan": -0.25,
+      "t": 0.18,
+      "type": "freefall_rush",
+      "durationSec": 1.15,
+      "pan": 0,
       "gain": 0.72
     },
     {
-      "t": 12.2,
-      "type": "dye_ping",
-      "pan": 0.0,
-      "gain": 0.45
-    },
-    {
-      "t": 18.2,
-      "type": "ratchet_slide",
-      "pan": 0.15,
-      "gain": 0.55
-    },
-    {
-      "t": 38.2,
+      "t": 1.26,
       "type": "heavy_clunk",
-      "pan": -0.2,
-      "gain": 0.85
+      "durationSec": 0.45,
+      "pan": 0,
+      "gain": 0.9
     },
     {
-      "t": 40.3,
+      "t": 5.9,
+      "type": "cut_swish",
+      "durationSec": 0.42,
+      "pan": 0,
+      "gain": 0.82
+    },
+    {
+      "t": 6.05,
       "type": "pop_shrink",
-      "pan": -0.1,
+      "durationSec": 0.32,
+      "pan": -0.25,
+      "gain": 0.84
+    },
+    {
+      "t": 17.2,
+      "type": "governor_whir",
+      "durationSec": 1.35,
+      "pan": 0.12,
+      "gain": 0.68
+    },
+    {
+      "t": 18.9,
+      "type": "ratchet_slide",
+      "durationSec": 0.38,
+      "pan": 0.18,
+      "gain": 0.76
+    },
+    {
+      "t": 31.85,
+      "type": "alarm_beep",
+      "durationSec": 0.45,
+      "pan": 0,
+      "gain": 0.72
+    },
+    {
+      "t": 37,
+      "type": "heavy_clunk",
+      "durationSec": 0.48,
+      "pan": -0.2,
+      "gain": 1
+    },
+    {
+      "t": 37.06,
+      "type": "cable_snap",
+      "durationSec": 0.32,
+      "pan": -0.15,
       "gain": 0.58
     },
     {
-      "t": 48.38,
-      "type": "heavy_clunk",
-      "pan": 0.0,
-      "gain": 0.88
+      "t": 38.8,
+      "type": "pop_shrink",
+      "durationSec": 0.3,
+      "pan": -0.1,
+      "gain": 0.74
     },
     {
-      "t": 52.2,
+      "t": 42.3,
+      "type": "ratchet_slide",
+      "durationSec": 0.4,
+      "pan": 0.1,
+      "gain": 0.72
+    },
+    {
+      "t": 46.08,
+      "type": "heavy_clunk",
+      "durationSec": 0.48,
+      "pan": 0,
+      "gain": 0.98
+    },
+    {
+      "t": 50.45,
+      "type": "heavy_clunk",
+      "durationSec": 0.5,
+      "pan": 0,
+      "gain": 1.02
+    },
+    {
+      "t": 50.52,
+      "type": "metal_screech",
+      "durationSec": 1.85,
+      "pan": 0,
+      "gain": 0.76
+    },
+    {
+      "t": 53.6,
       "type": "lock_chime",
-      "pan": 0.0,
-      "gain": 0.82
+      "durationSec": 0.65,
+      "pan": 0,
+      "gain": 0.92
     }
   ],
   "gridAuditTimes": [
-    0.45,
-    6.95,
+    0.20,
+    5.66,
     13.8,
-    20.2,
-    24.2,
-    38.3,
-    44.5,
-    54.2,
-    65.4
-  ]
+    19.6,
+    24.1,
+    37.1,
+    43.2,
+    52.8,
+    63.6
+  ],
+  "postProcess": {
+    "speedPreset": "snappy"
+  }
 }

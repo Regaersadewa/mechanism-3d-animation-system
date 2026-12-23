@@ -2,12 +2,11 @@
 // Fast 9-frame diagnostic contact sheet (3x3 portrait 9:16 tiles -> 1080x1920 contact-sheet.png)
 // Usage: npm run grid -- --project=00-sandbox-test
 
-import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { ROOT, resolveProject, ensureBlueprintCompiled } from './resolve_project.mjs';
-import { prepareRealClipCaches, serveFileWithRange } from './clip_cache.mjs';
+import { prepareRealClipCaches, startStaticServer } from './clip_cache.mjs';
 
 const args = process.argv.slice(2);
 const project = resolveProject(args);
@@ -48,36 +47,10 @@ function getAuditTimes(bp) {
   ].map((x) => Number(x.toFixed(2)));
 }
 
-function startStaticServer() {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      const reqUrl = new URL(req.url, 'http://127.0.0.1');
-      let pathname = decodeURIComponent(reqUrl.pathname);
-      if (pathname === '/favicon.ico') {
-        res.writeHead(204);
-        res.end();
-        return;
-      }
-      if (pathname === '/') pathname = '/index.html';
-      const fullPath = path.resolve(ROOT, '.' + pathname);
-      if (!fullPath.startsWith(ROOT)) {
-        res.writeHead(403);
-        res.end('Forbidden');
-        return;
-      }
-      serveFileWithRange(req, res, fullPath);
-    });
-    server.listen(0, '127.0.0.1', () => {
-      const addr = server.address();
-      resolve({ server, port: addr.port });
-    });
-  });
-}
-
 async function run() {
   prepareRealClipCaches(ROOT, project, blueprint);
   const times = getAuditTimes(blueprint);
-  const { server, port } = await startStaticServer();
+  const { server, port } = await startStaticServer(ROOT);
 
   const browser = await chromium.launch({
     headless: true,

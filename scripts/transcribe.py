@@ -1,6 +1,7 @@
 # scripts/transcribe.py
-# Extract word-level timestamps.json (faster-whisper) AND 24 fps vo_envelope.json (lip-sync + talk bounce)
-# Usage: .venv\Scripts\python.exe scripts\transcribe.py --project=01-nama-topik
+# [DEPRECATED — LEGACY] Replaced by scripts/prep.py (npm run prep), which aligns speakers
+# from script.txt and generates blueprint.auto.json, timeline.txt, timestamps.json & vo_envelope.json.
+# Kept only for backward compatibility; prefer: npm run prep -- --project=01-nama-topik
 
 import argparse
 import json
@@ -93,6 +94,7 @@ def transcribe_file(audio_path: Path, model_size: str, device: str, speaker: str
 
 
 def main():
+    print("[DEPRECATED] scripts/transcribe.py sudah digantikan oleh scripts/prep.py (gunakan: npm run prep -- --project=<SLUG>).")
     parser = argparse.ArgumentParser()
     parser.add_argument("--project", required=True, help="Project folder name under projects/")
     parser.add_argument("--model", default="base", help="Whisper model: tiny, base, small, medium")

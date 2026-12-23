@@ -43,6 +43,10 @@
 
   "theme": "drafting_paper",
 
+  "subtitlesStyle": {
+    "bottomPct": 29
+  },
+
   "palette": {
     "materials": {
       "frameAlloy": "#C2C7CE",

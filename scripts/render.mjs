@@ -5,13 +5,13 @@
 //   npm run render -- --project=00-sandbox-test --fast
 //   npm run render -- --project=00-sandbox-test --png --no-subtitles
 
-import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
 import { ROOT, resolveProject, ensureBlueprintCompiled } from './resolve_project.mjs';
-import { prepareRealClipCaches, serveFileWithRange } from './clip_cache.mjs';
+import { prepareRealClipCaches, startStaticServer } from './clip_cache.mjs';
+import { resolveSpeedConfig, buildAtempoChain, probeEncoder } from './speedup.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (name, fallback = null) => {
@@ -27,6 +27,11 @@ const usePng = hasFlag('png');
 const noSubtitles = hasFlag('no-subtitles');
 const forceCpu = hasFlag('cpu');
 const reqEncoder = getArg('encoder', null);
+const noSpeedup = hasFlag('no-speedup');
+const cliSpeedPreset = getArg('preset', null);
+const cliSpeedVal = getArg('speed', null) ? parseFloat(getArg('speed')) : null;
+const cliTargetSec = getArg('target-sec', null) ? parseFloat(getArg('target-sec')) : null;
+const cliReplace = hasFlag('replace');
 
 const projDir = path.join(ROOT, 'projects', project);
 const bpPath = path.join(projDir, 'blueprint.json');
@@ -39,53 +44,31 @@ if (!fs.existsSync(bpPath)) {
 }
 
 const blueprint = JSON.parse(fs.readFileSync(bpPath, 'utf-8'));
-const fps = parseInt(getArg('fps', String(blueprint.fps || 24)), 10);
+const cliFps = getArg('fps', null);
+const pp = blueprint.postProcess || {};
+const baseFps = parseInt(cliFps || String(blueprint.fps || 24), 10);
+const outFps = cliFps
+  ? baseFps
+  : typeof pp.fps === 'number' && pp.fps > 0
+  ? Math.round(pp.fps)
+  : baseFps;
 const duration = Number(blueprint.duration || 10.0);
-const totalFrames = Math.max(1, Math.round(duration * fps));
 const ssScale = parseFloat(getArg('ss', isFast ? '1.0' : String(blueprint.outline?.ssScale ?? 2.0)));
 
-function startStaticServer() {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      const reqUrl = new URL(req.url, 'http://127.0.0.1');
-      let pathname = decodeURIComponent(reqUrl.pathname);
-      if (pathname === '/favicon.ico') {
-        res.writeHead(204);
-        res.end();
-        return;
-      }
-      if (pathname === '/') pathname = '/index.html';
-      const fullPath = path.resolve(ROOT, '.' + pathname);
-      if (!fullPath.startsWith(ROOT)) {
-        res.writeHead(403);
-        res.end('Forbidden');
-        return;
-      }
-      serveFileWithRange(req, res, fullPath);
-    });
-    server.listen(0, '127.0.0.1', () => {
-      resolve({ server, port: server.address().port });
-    });
-  });
-}
-
-function probeEncoder() {
-  if (forceCpu) return 'libx264';
-  if (reqEncoder) return reqEncoder;
-  const res = spawnSync('ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf-8' });
-  const list = res.stdout || '';
-  for (const cand of ['h264_nvenc', 'h264_amf', 'h264_qsv']) {
-    if (!list.includes(cand)) continue;
-    // Quick hardware probe
-    const test = spawnSync(
-      'ffmpeg',
-      ['-f', 'lavfi', '-i', 'color=c=black:s=64x64:d=0.1', '-c:v', cand, '-f', 'null', '-'],
-      { stdio: 'pipe' }
-    );
-    if (test.status === 0) return cand;
-  }
-  return 'libx264';
-}
+// Resolve selected speed BEFORE rendering so we render ONLY the chosen speed in one single pass
+// (no redundant 1.0x default video and no second FFmpeg re-encode pass).
+const effPreset = cliSpeedPreset ?? (!cliSpeedVal && !cliTargetSec ? pp.speedPreset ?? null : null);
+const effSpeed = cliSpeedVal ?? (typeof pp.speed === 'number' ? pp.speed : null);
+const effTargetSec = cliTargetSec ?? (typeof pp.targetSec === 'number' ? pp.targetSec : null);
+const effReplace = cliReplace || Boolean(pp.replace);
+const speedCfg =
+  !noSpeedup && (effPreset || effSpeed || effTargetSec)
+    ? resolveSpeedConfig({ preset: effPreset, speed: effSpeed, targetSec: effTargetSec, durationSec: duration })
+    : null;
+const renderSpeed = speedCfg && Math.abs(speedCfg.speed - 1.0) >= 0.005 ? speedCfg.speed : 1.0;
+const isSpedUp = renderSpeed !== 1.0;
+const outDuration = duration / renderSpeed;
+const totalFrames = Math.max(1, Math.round(outDuration * outFps));
 
 async function run() {
   // 0. Prepare deterministic FFmpeg frame caches for realClips[] if present
@@ -102,12 +85,17 @@ async function run() {
   }
   const masterWav = path.join(outDir, 'master.wav');
 
-  // 2. Choose H.264 encoder
-  const encoder = probeEncoder();
-  const outMp4 = path.join(outDir, `${project}${isFast ? '_preview' : ''}.mp4`);
-  console.log(`[render] Target: 1080x1920 @ ${fps} fps (${totalFrames} frames) | ss=${ssScale} | encoder=${encoder}`);
+  // 2. Choose H.264 encoder & target filename for the selected speed only
+  const encoder = probeEncoder({ forceCpu, reqEncoder });
+  const baseName = `${project}${isFast ? '_preview' : ''}`;
+  const outName = isSpedUp && !effReplace ? `${baseName}_${speedCfg.tag}.mp4` : `${baseName}.mp4`;
+  const outMp4 = path.join(outDir, outName);
+  const speedInfo = isSpedUp
+    ? ` | speed=${speedCfg.label} (${duration.toFixed(2)}s -> ${outDuration.toFixed(2)}s, direct single-pass)`
+    : ' | speed=1.00x';
+  console.log(`[render] Target: 1080x1920 @ ${outFps} fps (${totalFrames} frames) | ss=${ssScale} | encoder=${encoder}${speedInfo}`);
 
-  const { server, port } = await startStaticServer();
+  const { server, port } = await startStaticServer(ROOT);
 
   // 3. Launch Playwright Chromium with GPU ANGLE
   const browser = await chromium.launch({
@@ -147,14 +135,17 @@ async function run() {
       ? ['-c:v', 'libx264', '-preset', isFast ? 'veryfast' : 'slow', '-crf', '16']
       : ['-c:v', encoder, '-b:v', '12M'];
 
+  const audioFilterArgs = isSpedUp ? ['-af', buildAtempoChain(renderSpeed)] : [];
+
   const ffArgs = [
     '-y',
     '-f', 'image2pipe',
-    '-framerate', String(fps),
+    '-framerate', String(outFps),
     '-vcodec', usePng ? 'png' : 'mjpeg',
     '-i', '-',
     '-i', masterWav,
     '-vf', 'setsar=1',
+    ...audioFilterArgs,
     '-aspect', '9:16',
     '-pix_fmt', 'yuv420p',
     ...vcodecArgs,
@@ -174,7 +165,7 @@ async function run() {
 
   const t0 = Date.now();
   for (let f = 0; f < totalFrames; f++) {
-    const t = f / fps;
+    const t = Math.min(duration, (f / outFps) * renderSpeed);
     await page.evaluate(async (timeSec) => {
       if (typeof window.renderAtTimeAsync === 'function') {
         await window.renderAtTimeAsync(timeSec);
@@ -194,7 +185,7 @@ async function run() {
       await new Promise((res) => ff.stdin.once('drain', res));
     }
 
-    if (f % fps === 0 || f === totalFrames - 1) {
+    if (f % outFps === 0 || f === totalFrames - 1) {
       const pct = (((f + 1) / totalFrames) * 100).toFixed(0);
       const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
       process.stdout.write(`\r[render] Frame ${f + 1}/${totalFrames} (${pct}%) | ${elapsed}s elapsed`);
@@ -215,7 +206,7 @@ async function run() {
     process.exit(1);
   }
 
-  console.log(`OK: Final 9:16 video rendered -> ${outMp4}`);
+  console.log(`OK: Final 9:16 video rendered (${isSpedUp ? speedCfg.label : '1.00x'}) -> ${outMp4}`);
   process.exit(0);
 }
 

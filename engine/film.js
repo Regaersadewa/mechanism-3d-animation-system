@@ -514,7 +514,7 @@ async function init() {
         applySectionCuts(safeT);
         applyDyeAndFocus(safeT);
         for (const fs of mech.flowStreams || []) {
-            if (fs.mat && fs.mat.uniforms.uFlowPhase) {
+            if (fs.mat && fs.mat.uniforms.uFlowPhase && !fs.manual && fs.speedScale !== 0) {
                 fs.mat.uniforms.uFlowPhase.value = clockPhase * (fs.speedScale ?? 1.2);
             }
         }
@@ -522,11 +522,16 @@ async function init() {
         // 4. Update 2D Cutout characters (Leo & Asker)
         cutoutRig.update(safeT, mech.dynamicAnchors, camera);
 
-        // 5. Render 3D cel + 2x supersampled own-colour outline pass
+        // 4b. Update Real-Life Footage Overlay ("card" / "split_top") before 3D pass
+        //     so characters can promote cleanly in front of any active clip (z-index 19 > 18)
+        const clipState = realClips.update(safeT);
+        cutoutRig.setCardMeshVisible(!clipState.active);
+
+        // 5. Render 3D cel + 2x supersampled own-colour outline pass (blob shadows stay in 3D)
         outlinePipeline.render(scene, camera);
 
-        // 5b. Update Real-Life Footage Overlay ("card" / "split_top")
-        const clipState = realClips.update(safeT);
+        // 5b. Render characters in front of active clips on #characters-fg-canvas
+        cutoutRig.renderForeground(camera, clipState.active);
 
         // 6. Update HTML/SVG overlay (Hook, FIG, 3D leaders, Live Gauges, Peek-In, subtitles)
         overlay.update(safeT, camera, mech.dynamicAnchors, mech.metrics, clipState);
@@ -565,6 +570,8 @@ async function init() {
         const btnPlay = document.getElementById('btn-play');
         const btnRestart = document.getElementById('btn-restart');
         const btnMark = document.getElementById('btn-mark');
+        const selSpeed = document.getElementById('dev-speed-preset');
+        const btnSavePreset = document.getElementById('btn-save-preset');
         const scrub = document.getElementById('dev-scrub');
         const status = document.getElementById('dev-status');
 
@@ -573,9 +580,48 @@ async function init() {
         let curT = 0;
         let lastTs = performance.now();
 
+        const PREVIEW_PRESETS = {
+            none: 1.0,
+            snappy: 1.08,
+            reels: 1.15,
+            fast: 1.20,
+            turbo: 1.25
+        };
+
+        function resolvePreviewSpeed(presetKey) {
+            if (presetKey === 'shorts') {
+                return duration > 58.5 ? Math.min(1.35, duration / 58.5) : 1.0;
+            }
+            return PREVIEW_PRESETS[presetKey] ?? 1.0;
+        }
+
+        // Initialize from URL ?preset=... or saved director.json postProcess.speedPreset
+        const urlPreset = (params.get('preset') || '').trim().toLowerCase();
+        const savedPreset = String(blueprint.postProcess?.speedPreset || 'none').trim().toLowerCase();
+        let activePreset = (urlPreset && (urlPreset in PREVIEW_PRESETS || urlPreset === 'shorts'))
+            ? urlPreset
+            : (savedPreset in PREVIEW_PRESETS || savedPreset === 'shorts')
+                ? savedPreset
+                : 'none';
+        let playbackSpeed = resolvePreviewSpeed(activePreset);
+
+        if (selSpeed) {
+            selSpeed.value = activePreset;
+            // Show exact computed multiplier on Shorts option
+            const shortsOpt = selSpeed.querySelector('option[value="shorts"]');
+            if (shortsOpt) {
+                const sSpd = resolvePreviewSpeed('shorts');
+                shortsOpt.textContent = sSpd > 1.005 ? `Shorts ≤58.5s (${sSpd.toFixed(2)}x)` : 'Shorts ≤58.5s (1.00x)';
+            }
+        }
+
         // Optional preview audio (prefers mastered mix, falls back to raw audio.wav)
         const audioEl = new Audio();
         audioEl.preload = 'auto';
+        audioEl.preservesPitch = true;
+        audioEl.mozPreservesPitch = true;
+        audioEl.webkitPreservesPitch = true;
+        audioEl.playbackRate = playbackSpeed;
         let hasAudio = false;
         for (const candidate of [`/projects/${project}/out/master.wav`, `/projects/${project}/audio.wav`]) {
             try {
@@ -588,9 +634,24 @@ async function init() {
             } catch { }
         }
 
+        function applyPreviewPreset(nextPreset) {
+            activePreset = nextPreset;
+            playbackSpeed = resolvePreviewSpeed(activePreset);
+            if (hasAudio) {
+                audioEl.preservesPitch = true;
+                audioEl.playbackRate = playbackSpeed;
+            }
+            updateStatus(curT);
+        }
+
         function updateStatus(t) {
             const leoPct = Math.round(cutoutRig.getLeoScreenHeightPct() * 100);
-            status.textContent = `t=${t.toFixed(2)}s / ${duration.toFixed(1)}s | Leo=${leoPct}%H`;
+            if (playbackSpeed > 1.005) {
+                const effDur = duration / playbackSpeed;
+                status.textContent = `t=${t.toFixed(1)}s | ${effDur.toFixed(1)}s (${playbackSpeed.toFixed(2)}x) | Leo=${leoPct}%H`;
+            } else {
+                status.textContent = `t=${t.toFixed(2)}s / ${duration.toFixed(1)}s | Leo=${leoPct}%H`;
+            }
             scrub.value = String(t);
         }
 
@@ -599,6 +660,8 @@ async function init() {
             btnPlay.textContent = playing ? 'Pause' : 'Play';
             lastTs = performance.now();
             if (hasAudio) {
+                audioEl.preservesPitch = true;
+                audioEl.playbackRate = playbackSpeed;
                 if (playing) {
                     audioEl.currentTime = curT;
                     audioEl.play().catch(() => { });
@@ -606,6 +669,40 @@ async function init() {
                     audioEl.pause();
                 }
             }
+        }
+
+        if (selSpeed) {
+            selSpeed.addEventListener('change', () => {
+                applyPreviewPreset(selSpeed.value);
+                selSpeed.blur();
+            });
+        }
+
+        if (btnSavePreset) {
+            btnSavePreset.addEventListener('click', async () => {
+                btnSavePreset.disabled = true;
+                btnSavePreset.textContent = '...';
+                try {
+                    const res = await fetch('/__api/save-speed-preset', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ project, speedPreset: activePreset })
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    btnSavePreset.textContent = 'Saved!';
+                    setTimeout(() => {
+                        btnSavePreset.textContent = 'Save';
+                        btnSavePreset.disabled = false;
+                    }, 1400);
+                } catch (err) {
+                    console.error('[Save Preset Error]', err);
+                    btnSavePreset.textContent = 'Err';
+                    setTimeout(() => {
+                        btnSavePreset.textContent = 'Save';
+                        btnSavePreset.disabled = false;
+                    }, 1600);
+                }
+            });
         }
 
         btnPlay.addEventListener('click', () => setPlaying(!playing));
@@ -625,7 +722,7 @@ async function init() {
             updateStatus(curT);
         });
         window.addEventListener('keydown', (e) => {
-            if (e.code === 'Space') {
+            if (e.code === 'Space' && document.activeElement !== selSpeed) {
                 e.preventDefault();
                 setPlaying(!playing);
             } else if (e.key === 'm' || e.key === 'M') {
@@ -637,7 +734,12 @@ async function init() {
             const dt = (now - lastTs) / 1000;
             lastTs = now;
             if (playing) {
-                curT += dt;
+                if (hasAudio && !audioEl.paused && Number.isFinite(audioEl.currentTime)) {
+                    // Keep visual frames locked tightly to pitch-preserved audio clock at any speed preset!
+                    curT = audioEl.currentTime;
+                } else {
+                    curT += dt * playbackSpeed;
+                }
                 if (curT >= duration) {
                     if (blueprint.ending?.mode === 'seamless_loop') {
                         curT = curT % duration;

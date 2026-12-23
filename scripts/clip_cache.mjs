@@ -3,6 +3,7 @@
 // + shared MIME table with HTTP Range support for dev/grid/render servers.
 
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
@@ -29,13 +30,18 @@ export const SHARED_MIME = {
   '.ttf': 'font/ttf'
 };
 
+export function isPathInsideRoot(ROOT, fullPath) {
+  const rel = path.relative(ROOT, fullPath);
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
+
 export function resolveClipPath(ROOT, projDir, relFile) {
   if (!relFile || typeof relFile !== 'string') return null;
   const cleaned = relFile.replace(/\\/g, '/').replace(/^\/+/, '');
   const cand1 = path.resolve(projDir, cleaned);
-  if (cand1.startsWith(ROOT) && fs.existsSync(cand1)) return cand1;
+  if (isPathInsideRoot(ROOT, cand1) && fs.existsSync(cand1)) return cand1;
   const cand2 = path.resolve(ROOT, cleaned);
-  if (cand2.startsWith(ROOT) && fs.existsSync(cand2)) return cand2;
+  if (isPathInsideRoot(ROOT, cand2) && fs.existsSync(cand2)) return cand2;
   return null;
 }
 
@@ -192,4 +198,31 @@ export function serveFileWithRange(req, res, fullPath) {
     'Cache-Control': 'no-store'
   });
   fs.createReadStream(fullPath).pipe(res);
+}
+
+export function startStaticServer(ROOT, { defaultFile = '/index.html' } = {}) {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const reqUrl = new URL(req.url, 'http://127.0.0.1');
+      let pathname = decodeURIComponent(reqUrl.pathname);
+      if (pathname === '/favicon.ico') {
+        res.writeHead(204);
+        res.end();
+        return;
+      }
+      if (defaultFile && (pathname === '/' || pathname === '')) {
+        pathname = defaultFile;
+      }
+      const fullPath = path.resolve(ROOT, '.' + pathname);
+      if (!isPathInsideRoot(ROOT, fullPath)) {
+        res.writeHead(403);
+        res.end('Forbidden');
+        return;
+      }
+      serveFileWithRange(req, res, fullPath);
+    });
+    server.listen(0, '127.0.0.1', () => {
+      resolve({ server, port: server.address().port });
+    });
+  });
 }

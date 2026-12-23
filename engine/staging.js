@@ -14,6 +14,7 @@ export const STAGING_PRESETS = [
 const TOPIC_RULES = [
     { preset: 'gas_station', re: /\b(gas|pump|nozzle|fuel|petrol|diesel|spbu|venturi)\b/i },
     { preset: 'ceramic_plumbing', re: /\b(toilet|float|plumb|water|faucet|flush|cistern|siphon)\b/i },
+    { preset: 'blueprint_rig', re: /\b(elevator|hoist|hoistway|lift|crane|governor|winch|hydraulic|turbine)\b/i },
     { preset: 'drafting_desk', re: /\b(pen|click|clock|watch|escapement|horolog|calligraph)\b/i },
     { preset: 'outdoor_cargo', re: /\b(cargo|climb|carabiner|camp|trail|tent|hike)\b/i },
     { preset: 'workshop_bench', re: /\b(wrench|torque|ratchet|strap|bike|freehub|gear|clutch|brake|engine|piston|bolt|lock)\b/i }

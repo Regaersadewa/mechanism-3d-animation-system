@@ -233,9 +233,10 @@ def ensure_canonical_audio_wav(src: Path, proj_dir: Path) -> Path:
 # 3. Whisper Loader (CUDA-first with Automatic Safe Fallback to CPU int8)
 # ---------------------------------------------------------------------------
 class WhisperRunner:
-    def __init__(self, model_size: str = "base", force_cpu: bool = False):
+    def __init__(self, model_size: str = "base", force_cpu: bool = False, language: str = "en"):
         self.model_size = model_size
         self.force_cpu = force_cpu
+        self.language = None if (not language or language.lower() == "auto") else language
         self.model = None
         self.device = None
 
@@ -267,7 +268,7 @@ class WhisperRunner:
         def _run():
             segments, _info = self.model.transcribe(
                 audio_f32,
-                language="en",
+                language=self.language,
                 word_timestamps=True,
                 vad_filter=False,
                 condition_on_previous_text=True,
@@ -692,7 +693,7 @@ def build_blueprint_auto(project_slug: str, locked_duration: float, subtitle_chu
         },
         "subtitles": subtitle_chunks,
         "subtitlesStyle": {
-            "bottomPct": 20,
+            "bottomPct": 29,
             "sideMarginPx": 64,
             "fontFamily": "Inter",
             "fontSizePx": 50,
@@ -886,6 +887,7 @@ def main():
     parser.add_argument("--project", default=None, help="Process a specific project folder inside projects/")
     parser.add_argument("--force", action="store_true", help="Re-process even if blueprint.auto.json is up to date")
     parser.add_argument("--model", default="base", help="Whisper model size (tiny, base, small, medium)")
+    parser.add_argument("--lang", default="en", help="Whisper language code (e.g. en, id, or auto for auto-detect)")
     parser.add_argument("--cpu", action="store_true", help="Force CPU int8 instead of trying CUDA")
     parser.add_argument("--tail", type=float, default=0.40, help="Breathing tail seconds added after audio end (default 0.40)")
     args = parser.parse_args()
@@ -902,7 +904,7 @@ def main():
             sys.exit(1)
         targets = []
         for p in sorted(PROJECTS_DIR.iterdir()):
-            if not p.is_dir() or p.name == "00-sandbox-test":
+            if not p.is_dir() or p.name.startswith("00-"):
                 continue
             if find_project_audio(p) and needs_prep(p, args.force):
                 targets.append(p)
@@ -911,14 +913,14 @@ def main():
         print("[prep] Tidak ada proyek baru yang perlu diproses. (Pakai --force untuk memproses ulang, atau --project=<nama>).")
         sys.exit(0)
 
-    runner = WhisperRunner(model_size=args.model, force_cpu=args.cpu)
+    runner = WhisperRunner(model_size=args.model, force_cpu=args.cpu, language=args.lang)
     ok_count = 0
     for proj_dir in targets:
         if process_project(proj_dir, runner, tail_sec=args.tail):
             ok_count += 1
 
     print(f"\n[prep] Selesai: {ok_count}/{len(targets)} proyek siap masuk Antigravity.")
-    print("Langkah berikutnya di Antigravity: baca RULES.md, DIRECTOR_SCHEMA.json, timeline.txt, dan blueprint.auto.json -> bangun scene.js + director.json.")
+    print("Langkah berikutnya di Antigravity: cukup ketik 'Bangun episode <SLUG>' (membaca timeline.txt, DIRECTOR_SCHEMA.json, dan cheatsheet.md -> bangun scene.js + director.json).")
 
 
 if __name__ == "__main__":

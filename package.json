@@ -17,6 +17,8 @@
       "dev": "node scripts/dev.mjs",
       "grid": "node scripts/preview-grid.mjs",
       "render": "node scripts/render.mjs",
+      "render-clip": "node scripts/render_clip.mjs",
+      "speedup": "node scripts/speedup.mjs",
       "mix": "node scripts/mix_audio.mjs",
       "placeholders": ".venv\\Scripts\\python.exe scripts/gen_placeholders.py"
     },

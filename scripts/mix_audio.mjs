@@ -25,6 +25,9 @@ function getArgValue(prefix) {
 const cliBgmFile = getArgValue('--bgm=');
 const cliBgmMode = getArgValue('--bgm-mode=');
 const cliBgmDb = getArgValue('--bgm-db=');
+const cliSfxFile = getArgValue('--sfx=');
+const cliSfxMode = getArgValue('--sfx-mode=');
+const cliSfxDb = getArgValue('--sfx-db=');
 
 const projDir = path.join(ROOT, 'projects', project);
 const bpPath = path.join(projDir, 'blueprint.json');
@@ -73,8 +76,88 @@ if (genRes.status !== 0) {
   process.exit(1);
 }
 
-const sfxWav = path.join(stemsDir, 'sfx.wav');
+const sfxStemWav = path.join(stemsDir, 'sfx.wav');
 const scoreWav = path.join(stemsDir, 'score.wav');
+
+// 1b. Resolve optional full-track custom SFX file (projects/<SLUG>/sfx.{wav,mp3,...})
+// Mirrors BGM auto-discovery: drop sfx.wav in the episode folder to replace (or blend) the full SFX timeline!
+const rawSfxTrack = bp.sfxTrack;
+const sfxTrackCfg = typeof rawSfxTrack === 'string'
+  ? { file: rawSfxTrack }
+  : (rawSfxTrack && typeof rawSfxTrack === 'object' ? { ...rawSfxTrack } : {});
+
+if (cliSfxFile) sfxTrackCfg.file = cliSfxFile;
+if (cliSfxMode) sfxTrackCfg.mode = cliSfxMode;
+if (cliSfxDb !== null && Number.isFinite(Number(cliSfxDb))) sfxTrackCfg.volumeDb = Number(cliSfxDb);
+
+const requestedSfxMode = String(sfxTrackCfg.mode || 'auto').trim().toLowerCase();
+
+function resolveSfxTrackPath(explicitFile) {
+  if (explicitFile) {
+    const candidates = [
+      path.isAbsolute(explicitFile) ? explicitFile : null,
+      path.join(projDir, explicitFile),
+      path.join(projDir, 'assets', explicitFile),
+      path.join(projDir, 'assets', 'sfx', explicitFile)
+    ].filter(Boolean);
+    const found = candidates.find((p) => hasNonEmptyFile(p));
+    if (found) return found;
+    console.warn(`[mix_audio] Specified SFX track not found ("${explicitFile}"); falling back to generated sfx stem.`);
+    return null;
+  }
+
+  const autoNames = [
+    'sfx.wav', 'sfx.mp3', 'sfx.m4a', 'sfx.flac', 'sfx.ogg',
+    'custom_sfx.wav', 'custom_sfx.mp3', 'custom_sfx.m4a', 'custom_sfx.flac', 'custom_sfx.ogg'
+  ];
+  for (const name of autoNames) {
+    const p1 = path.join(projDir, name);
+    if (hasNonEmptyFile(p1)) return p1;
+  }
+  return null;
+}
+
+const discoveredSfxTrack = requestedSfxMode === 'procedural' ? null : resolveSfxTrackPath(sfxTrackCfg.file || null);
+let effectiveSfxMode = 'stem';
+if (discoveredSfxTrack) {
+  effectiveSfxMode = requestedSfxMode === 'blend' ? 'blend' : 'custom';
+} else if (requestedSfxMode === 'custom') {
+  console.warn('[mix_audio] sfxTrack.mode="custom" requested, but no sfx.wav found in project folder; using generated stem.');
+}
+
+const sfxTrackTrimDb = clamp(Number(sfxTrackCfg.volumeDb ?? 0.0), -24.0, 12.0);
+const sfxBlendStemGain = clamp(Number(sfxTrackCfg.blendStemGain ?? 0.55), 0.05, 1.0);
+let sfxWav = sfxStemWav;
+
+if (effectiveSfxMode === 'custom') {
+  const customSfxPrepared = path.join(stemsDir, 'sfx_custom_prepared.wav');
+  const trimFilter = Math.abs(sfxTrackTrimDb) > 0.05 ? `,volume=${sfxTrackTrimDb.toFixed(2)}dB` : '';
+  runFfmpeg(
+    [
+      '-y',
+      '-i', discoveredSfxTrack,
+      '-af', `aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=${duration.toFixed(3)},atrim=0:${duration.toFixed(3)},asetpts=PTS-STARTPTS${trimFilter}`,
+      '-ar', '48000',
+      '-ac', '2',
+      customSfxPrepared
+    ],
+    'custom full-track SFX prep'
+  );
+  sfxWav = customSfxPrepared;
+} else if (effectiveSfxMode === 'blend') {
+  const blendSfxPrepared = path.join(stemsDir, 'sfx_blend_prepared.wav');
+  const trimFilter = Math.abs(sfxTrackTrimDb) > 0.05 ? `,volume=${sfxTrackTrimDb.toFixed(2)}dB` : '';
+  const fc = [
+    `[0:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=${duration.toFixed(3)},atrim=0:${duration.toFixed(3)},asetpts=PTS-STARTPTS${trimFilter}[c_sfx]`,
+    `[1:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=${duration.toFixed(3)},atrim=0:${duration.toFixed(3)},asetpts=PTS-STARTPTS,volume=${sfxBlendStemGain.toFixed(2)}[p_sfx]`,
+    `[c_sfx][p_sfx]amix=inputs=2:duration=first:normalize=0[sfx_out]`
+  ].join(';');
+  runFfmpeg(
+    ['-y', '-i', discoveredSfxTrack, '-i', sfxStemWav, '-filter_complex', fc, '-map', '[sfx_out]', '-ar', '48000', '-ac', '2', blendSfxPrepared],
+    'blend custom SFX + generated stem'
+  );
+  sfxWav = blendSfxPrepared;
+}
 
 // 2. Detect optional VO (dual-stem Leo+Asker OR single audio.wav / audio.mp3)
 const leoWav = path.join(projDir, 'audio_leo.wav');
@@ -165,6 +248,8 @@ const targetBgmLufs = clamp(
 );
 const bgmTrimDb = clamp(Number(bgmCfg.volumeDb ?? 0.0), -24.0, 12.0);
 const voDuckDb = clamp(Number(bgmCfg.voDuckDb ?? -10.0), -24.0, 0.0);
+const sfxVoDuckDb = clamp(Number(bgmCfg.sfxVoDuckDb ?? -6.5), -18.0, 0.0);
+const sfxPresenceCarveDb = clamp(Number(bgmCfg.sfxPresenceCarveDb ?? (hasVo ? -3.5 : 0.0)), -10.0, 0.0);
 const presenceCarveDb = clamp(Number(bgmCfg.presenceCarveDb ?? (hasVo ? -4.5 : 0.0)), -12.0, 0.0);
 const startOffsetSec = Math.max(0.0, Number(bgmCfg.startOffsetSec ?? 0.0));
 const shouldLoop = bgmCfg.loop !== false;
@@ -296,31 +381,39 @@ if (effectiveMode === 'custom') {
 }
 
 // 5. Final Mix & Broadcast Mastering (-14.0 LUFS, TP <= -1.0 dB)
-// Convert voDuckDb (e.g. -10 dB) into sidechaincompress ratio + makeup discipline
+// Convert duck depths into sidechaincompress ratios with disciplined headroom
 const duckRatio = clamp(1.0 + Math.abs(voDuckDb) * 0.65, 1.5, 14.0);
-const sfxGain = clamp(Number(bgmCfg.sfxGain ?? (hasVo ? 0.88 : 0.96)), 0.1, 2.0);
+const sfxDuckRatio = clamp(1.0 + Math.abs(sfxVoDuckDb) * 0.55, 1.2, 9.0);
+const sfxGain = clamp(Number(bgmCfg.sfxGain ?? (hasVo ? 0.90 : 0.96)), 0.1, 2.0);
+// When VO is active, calibrate SFX base headroom (~-6.5 dB -> 0.47x) so full-scale synths never overpower -15.5 LUFS dialogue
+const sfxBaseScale = hasVo ? 0.47 * sfxGain : sfxGain;
 const masterWav = path.join(outDir, 'master.wav');
 let ffArgs;
 
 if (hasVo) {
-  // VO-present hierarchy:
-  //   1) VO: crisp high-pass (75 Hz) + normalized to -16 LUFS anchor -> always front & center
-  //   2) SFX: clean punchy transients, feeds lightly (0.35x) into BGM sidechain key too
-  //   3) BGM: already leveled to targetBgmLufs (-24 LUFS) + vocal EQ dip + ducks dynamically under VO & big SFX
+  // Broadcast 3-tier VO-first hierarchy:
+  //   1) VO: high-pass 75 Hz + subtle +1.5 dB clarity @ 2.8 kHz + -15.5 LUFS anchor -> always crystal clear on top
+  //   2) SFX: calibrated headroom + -3.5 dB vocal-band EQ carve (keeps lows & crisp highs) + fast sidechain duck under VO
+  //           so SFX punches full-volume in pauses & dips smoothly (~6-7 dB) the instant Leo/Asker speaks!
+  //   3) BGM: leveled to targetBgmLufs (-24 LUFS) + vocal EQ carve + ducks smoothly under VO & SFX
+  const sfxEq = sfxPresenceCarveDb < -0.1
+    ? `,equalizer=f=2400:t=q:w=1.2:g=${sfxPresenceCarveDb.toFixed(1)}`
+    : '';
   const filter = [
-    `[0:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=${duration.toFixed(3)},atrim=0:${duration.toFixed(3)},highpass=f=75,loudnorm=I=-16.0:TP=-1.5:LRA=9,asplit=2[vo_mix][vo_sc]`,
-    `[1:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=${duration.toFixed(3)},atrim=0:${duration.toFixed(3)},volume=${sfxGain.toFixed(2)},asplit=2[sfx_mix][sfx_sc]`,
-    `[vo_sc][sfx_sc]amix=inputs=2:duration=first:weights=1 0.35:normalize=0[duck_key]`,
+    `[0:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=${duration.toFixed(3)},atrim=0:${duration.toFixed(3)},highpass=f=75,equalizer=f=2800:t=q:w=1.4:g=1.5,loudnorm=I=-15.5:TP=-1.5:LRA=8,asplit=3[vo_mix][vo_sc_sfx][vo_sc_bgm]`,
+    `[1:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=${duration.toFixed(3)},atrim=0:${duration.toFixed(3)},volume=${sfxBaseScale.toFixed(3)}${sfxEq},alimiter=limit=0.80:attack=3:release=40[sfx_pre]`,
+    `[sfx_pre][vo_sc_sfx]sidechaincompress=threshold=0.028:ratio=${sfxDuckRatio.toFixed(2)}:attack=8:release=160:knee=4,asplit=2[sfx_duck][sfx_sc]`,
+    `[vo_sc_bgm][sfx_sc]amix=inputs=2:duration=first:weights=1 0.25:normalize=0[duck_key]`,
     `[2:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=${duration.toFixed(3)},atrim=0:${duration.toFixed(3)}[bgm_raw]`,
     `[bgm_raw][duck_key]sidechaincompress=threshold=0.024:ratio=${duckRatio.toFixed(2)}:attack=14:release=280:knee=4[bgm_duck]`,
-    `[vo_mix][sfx_mix][bgm_duck]amix=inputs=3:duration=first:normalize=0,loudnorm=I=-14:TP=-1.0:LRA=11[out]`
+    `[vo_mix][sfx_duck][bgm_duck]amix=inputs=3:duration=first:normalize=0,loudnorm=I=-14:TP=-1.0:LRA=11[out]`
   ].join(';');
 
   ffArgs = ['-y', '-i', voInput, '-i', sfxWav, '-i', bgmPreparedWav, '-filter_complex', filter, '-map', '[out]', '-ar', '48000', '-ac', '2', masterWav];
 } else {
   // VO-absent hierarchy: SFX punches cleanly through BGM bed with light SFX sidechain ducking
   const filter = [
-    `[0:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=${duration.toFixed(3)},atrim=0:${duration.toFixed(3)},volume=${sfxGain.toFixed(2)},asplit=2[sfx_mix][sfx_sc]`,
+    `[0:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=${duration.toFixed(3)},atrim=0:${duration.toFixed(3)},volume=${sfxBaseScale.toFixed(3)},asplit=2[sfx_mix][sfx_sc]`,
     `[1:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=${duration.toFixed(3)},atrim=0:${duration.toFixed(3)}[bgm_raw]`,
     `[bgm_raw][sfx_sc]sidechaincompress=threshold=0.04:ratio=3.2:attack=12:release=220:knee=3[bgm_duck]`,
     `[sfx_mix][bgm_duck]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.0:LRA=11[out]`
@@ -338,7 +431,14 @@ const bgmDesc =
       ? `BLEND (${path.basename(discoveredBgm)} + ${bp.audioTheme || 'procedural'})`
       : `PROCEDURAL (${bp.audioTheme || 'default_marimba'})`;
 
+const sfxDesc =
+  effectiveSfxMode === 'custom'
+    ? `CUSTOM (${path.basename(discoveredSfxTrack)})`
+    : effectiveSfxMode === 'blend'
+      ? `BLEND (${path.basename(discoveredSfxTrack)} + stem)`
+      : 'STEM';
+
 console.log(
-  `OK: Mastered -14.0 LUFS (${hasVo ? 'VO + ' : ''}SFX + BGM:${bgmDesc} | bed=${targetBgmLufs} LUFS, trim=${bgmTrimDb >= 0 ? '+' : ''}${bgmTrimDb} dB, duck=${voDuckDb} dB, carve=${presenceCarveDb} dB) -> ${masterWav}`
+  `OK: Mastered -14.0 LUFS (${hasVo ? 'VO + ' : ''}SFX:${sfxDesc} + BGM:${bgmDesc} | bed=${targetBgmLufs} LUFS, trim=${bgmTrimDb >= 0 ? '+' : ''}${bgmTrimDb} dB, bgmDuck=${voDuckDb} dB, sfxDuck=${sfxVoDuckDb} dB, carve=${presenceCarveDb} dB) -> ${masterWav}`
 );
 process.exit(0);
