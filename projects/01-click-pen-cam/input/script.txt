@@ -1,16 +1,32 @@
-[ASKER | mildly puzzled everyday voice, quick natural cadence]
-Wait. I'm pushing the exact same button, the exact same way. Why does it lock out once, then snap back in?
-
-[LEO | calm curious workshop friend, close-mic warmth, dry conversational pace]
-Because you aren't flipping a switch. You're forcing a tiny ramp to slip sideways. Let's slice the barrel open. See that piece riding the ink tube? That's the cam. Right now, its ribs sit trapped in deep wall tracks, so it can't spin. Press down, and angled teeth shove it past the wall.
-
-[ASKER | skeptical curious interruption, casual tone]
-Wait, so it just slides off a tiny slope?
-
-[LEO | understated amused tone, relaxed rhythm]
-Yep. <chuckle> No latch, no gearbox. Just angled plastic fighting one stiff spring.
-
+=== PROJECT: click-pen-cam ===
+[LEO | relaxed workshop friend, close-mic warmth, dry casual pace]
+A click pen remembers whether it's open.
+[pause 0.5s]
+[ASKER | mildly puzzled reaction, everyday voice, quick natural cadence]
+Same button, same push. Why does it lock once, then release?
+[LEO | calm curious engineer, warm low tone, steady conversational pace]
+Because you're not flipping a switch. You're twisting a tiny ramp.
+[ASKER | skeptical interruption, casual tone, short clipped rhythm]
+Ramp? Inside a pen?
+[LEO | patient demonstrator, close-mic calm, slow deliberate rhythm]
+See the ribbed piece around the ink tube? That's the cam.
+Its ribs sit in deep tracks in the barrel wall, so it can't spin.
+[ASKER | leaning in, curious everyday voice, quick beat]
+And pressing?
+[LEO | calm explainer, clear warm tone, measured cadence]
+Angled teeth shove the ribs off the track's edge, and the cam turns a little.
+[pause 0.6s]
+[LEO | quiet reveal, grounded tone, unhurried rhythm]
+The spring pushes back, but the ribs catch a shallow ledge.
+The tip stays out.
+[ASKER | amused guess, casual tone, brisk delivery]
+No latch, no gears?
+[LEO | understated amusement, relaxed voice, easy pace]
+Just angled plastic fighting one stiff spring. <chuckle>
 [pause 0.8s]
-
-[LEO | calm steady cadence, dry satisfaction on the payoff]
-The millisecond those ribs clear the wall, the spring twists the cam forty-five degrees onto a shallow stop shelf, locking the tip out. Click again, it rotates straight into the next deep channel, and snaps back home. Same push, opposite result.
+[ASKER | dawning curiosity, lighter tone, slower rhythm]
+Then why does the second click release it?
+[LEO | calm steady cadence, dry satisfaction on the payoff, close-mic warmth]
+Press again, the cam turns, and the ribs line up with a deep track.
+The spring snaps everything home.
+Same push, opposite result.

@@ -1,0 +1,42 @@
+# STATUS: AUTO-DRAFT
+# PROJECT: 01-click-pen-cam
+# NOTE: Ubah "# STATUS: AUTO-DRAFT" menjadi "# STATUS: READY" setelah diedit manual agar tidak tertimpa otomatis.
+
+=== UPLOAD FILE & CHECK ===
+Video File    : out/01-click-pen-cam_shorts.mp4 (58.50s @ 1.162x)
+Subtitle File : out/01-click-pen-cam_shorts.srt (opsional — burn-in subtitle sudah ada di video)
+Music Credit  : OK — Terverifikasi cocok dengan bgm.mp3
+
+=== TITLE OPTIONS (<= 60 chars, pilih salah satu) ===
+1. How Does a Pen Remember?
+2. How a Click Pen Rotary Cam Actually Works
+3. Inside a Click Pen Rotary Cam
+
+=== DESCRIPTION (siap copy-paste) ===
+A click pen remembers whether it's open. This 3D cutaway breaks down the click pen cam mechanism step by step: Return Spring, Plunger & Ink Tip, Barrel Wall Tracks, Rotary Cam.
+
+Music:
+Song: Zachz Winner, Фрози, Joyful - Boogie
+Music provided by NoCopyrightSounds
+Free Download/Stream: https://ncs.io/Boogie
+
+#shorts #engineering #howitworks #mechanicalengineering #clickpencam
+
+=== TAGS (YouTube Studio > Show more > Tags) ===
+click pen cam, how click pen cam works, click pen cam explained, click pen cam animation, return spring, plunger & ink tip, barrel wall tracks, rotary cam, wall tracks, angled teeth, shallow ledge, deep track, mechanical engineering, 3d cutaway, how it works, engineering animation, shorts
+
+=== PINNED COMMENT ===
+Did you already know how a click pen cam works inside? What mechanism should we slice open next?
+
+=== SHORTS COVER / THUMBNAIL FRAME ===
+- 0:01.5 (Hook headline: "HOW DOES A PEN REMEMBER?")
+- 0:54.5 (Climax cutaway action frame)
+
+=== YOUTUBE STUDIO SETTINGS CHECKLIST ===
+- Audience              : No, it's not made for kids
+- Category              : Science & Technology (atau Education)
+- Video Language        : English (United States)
+- Altered / Synthetic   : No (stylized 3D educational cutaway animation)
+- Playlist              : Masukkan ke playlist seri mekanisme
+- Related Video         : Tautkan episode mekanisme lain bila sudah tayang
+- Safe-Zone Check       : Upload sebagai Unlisted dulu dan cek di HP agar label sisi kanan tidak tertutup tombol UI

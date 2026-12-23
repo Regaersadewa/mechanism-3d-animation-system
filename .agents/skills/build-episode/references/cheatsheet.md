@@ -60,6 +60,11 @@ export function createScene({ THREE, blueprint, theme, gears, vfx, math, addMesh
 - **Material bawaan (`palette.materials`):** `frameAlloy: #C2C7CE`, `darkSteel: #545B66`, `machinedSteel: #8C949F`, `keySteel: #D5DCE4`, `rubberTire: #383D46`, `brassHardware: #CCA95C`, `whiteCeramic: #EEECE6`
 - **Batas warna wajib:** DILARANG `#000000`/`#000` atau `#FFFFFF`/`#fff` (jaga `>= #343942` dan `<= #F1EFEA`).
 
+### ⚠️ Anti Z-Fighting Cutaway (Wajib)
+- **Casing bundar/silinder/kerucut dengan `sectionCuts` (`mode: "plane"`, `offsetOpen > 0`):** **GUNAKAN 1 mesh berongga utuh 360°** (`gears.cylinderBore` atau helper kerucut/lathe berongga tertutup tanpa *end-cap* di `z = 0`) dengan `isCuttable: true`. Shader cutaway otomatis mempertahankan sisi `-Z` dan mengarsir ketebalan dinding dengan mulus.
+- **JANGAN** menumpuk 2 `arcRing` tertutup (`0..PI` `isCuttable: false` + `PI..2*PI` `isCuttable: true`) yang *end-cap*-nya bertemu *coplanar* tepat di `z = 0` saat `offsetOpen > 0` — sisi belakang *end-cap* depan (arsir) dan sisi depan *end-cap* belakang (solid) akan saling **Z-fighting / berkedip**.
+- Beri **celah mikro `>= 0.003`** (radial & vertikal) antar komponen casing yang bertumpuk/bersarang (mis. `nose` → `midBand` → `barrel` → `topRim`, *grip rings* di luar `barrelROut + 0.004`, dan sirip/track dalam di `barrelRIn - 0.004`).
+
 ---
 
 ## 2. Helper `engine/gears.js` (Passed via `ctx.gears`)
@@ -71,13 +76,13 @@ Semua helper sudah memakai `bevelEnabled: false`, normal menghadap luar, dan din
 - `gears.involute(THREE, z, m, { alphaDeg = 20, thickness = 0.22, rBore = 0.12, spokes = 0, spokeW = 0.14, rotateX = 0 })` -> roda gigi involute (`rp = m * z * 0.5`)
 - `gears.clubWheel(THREE, z, rTip, rRoot, { thickness = 0.16, rBore = 0.1, rakeRad = 0.22, rotateX = 0 })` -> roda ratchet / escapement
 - `gears.hull(THREE, [{ x, y, r }, { x, y, r }])` -> `THREE.Shape` link / batang penghubung 2 lingkaran
-- `gears.arcRing(THREE, rIn, rOut, height, aStart, aEnd, segs = 32, { centerY = true })` -> dinding busur vertikal (sumbu Y), tebal otomatis `>= 0.06`
-- `gears.cylinderBore(THREE, rOut, rIn, height, segs = 40, { centerY = true })` -> silinder berlubang vertikal (sumbu Y), tebal otomatis `>= 0.06`
+- `gears.arcRing(THREE, rIn, rOut, height, aStart, aEnd, segs = 32, { centerY = true })` -> dinding busur vertikal (sumbu Y), tebal otomatis `>= 0.06` *(⚠️ jangan pasangkan `0..PI` solid & `PI..2*PI` cuttable di `z = 0` jika `sectionCuts.offsetOpen > 0`; pakai `gears.cylinderBore` 360° `isCuttable: true` untuk casing bundar)*
+- `gears.cylinderBore(THREE, rOut, rIn, height, segs = 40, { centerY = true })` -> silinder berlubang vertikal 360° (sumbu Y), tebal otomatis `>= 0.06` *(✅ rekomendasi utama untuk casing bundar cutaway bebas Z-fighting)*
 - `gears.spiralStrip(THREE, turns, rIn, rOut, width = 0.08, height = 0.14, segsPerTurn = 36)` -> pegas spiral pipih
 - `gears.teardropGeometry(THREE, radius = 0.09, length = 0.28, radialSegments = 16)` -> `LatheGeometry` tetesan fluida (ujung tumpul di `+Y`, ekor di `-Y`)
 - `gears.coilSpring(THREE, { radius, wireRadius, height, turns, tubularSegs?, radialSegs = 10, centerY = true })` -> `TubeGeometry` pegas heliks dengan ujung datar
 - `gears.hexBolt(THREE, pair, { headRadius, headHeight, shaftRadius, shaftLength, washerRadius = 0, washerHeight = 0.03, axis = 'z' })` -> `THREE.Group` baut heksagonal + washer + `userData.ndMat`
-- `gears.cutawayShellPair(THREE, { rOut, rIn, height, splitAngleRad = 0, segs = 36, centerY = true, axis = 'y'|'z', splitZ = 0 })` -> `{ frontGeom, backGeom }` (`+Z` cuttable vs `-Z` solid)
+- `gears.cutawayShellPair(THREE, { rOut, rIn, height, splitAngleRad = 0, segs = 36, centerY = true, axis = 'y'|'z', splitZ = 0 })` -> `{ frontGeom, backGeom }` (`+Z` cuttable vs `-Z` solid) *(⚠️ untuk `axis: 'y'` + `mode: 'plane'` `offsetOpen > 0`, end-cap di `z = 0` bisa Z-fighting bila `front` & `back` sama-sama dirender di bidang `z = 0`; preferensikan `gears.cylinderBore` 360° `isCuttable: true`, atau pastikan `offsetOpen <= 0` / geser bidang potong agar tidak coplanar)*
 
 ### Helper Konteks `scene.js` Tambahan
 - `math.clamp(v, lo, hi)`, `math.lerp(a, b, u)`, `math.smoothstep(e0, e1, x)`
@@ -163,9 +168,12 @@ Semua helper sudah memakai `bevelEnabled: false`, normal menghadap luar, dan din
   - `icon`: `question` | `sensor` | `no_spark` | `slice` | `pressure` | `gear` | `lock` | `check`
   - Field: `{ start, end, variant, icon, eyebrow, title, subtitle?, pills?, steps?, activeStep?, stepTimes?, system?, topPx?, allowWithPeek?, sfx?: string | false, sfxGain?, sfxFile?, sfxPan? }`
 - **`realClips[]`** *(opsional — overlay footage real-life atau klip PBR 3D `.mp4`/`.mov`/`.webm`/`.png`/`.jpg` dengan frame cache FFmpeg deterministik 24 fps di `engine/realClips.js`)*:
-  - `layout`: `"card"` *(kartu berbingkai tinta `#25282D` yang **default global berada di tengah layar vertikal** `centerY: true` dan **otomatis memilih horizontal/vertikal** lewat `orientation: "auto" | "horizontal" | "vertical"`: horizontal `944×540` di `topPx: 690`, vertikal `670×960` 1/2 layar di `topPx: 480`; `hookHeadline` otomatis merapat di atas kartu)* | `"split_top"` *(panel penuh paruh atas `heightPx: 748`, garis pemisah tinta + auto-geser/sembunyikan HUD atas; naikkan `cameraKeys[].target.y` agar 3D cutaway + Leo turun rapi di bawah panel)*
+  - **Aturan 1 vs 2 klip:**
+    - **1 klip (`hook_*` `card`):** mekanisme kompak/genggam yang efek luarnya sudah terjawab di hook, siluet vertikal tinggi, atau jendela klimaks bersih `< 4.5s` / rapat dengan `peek_in`.
+    - **2 klip (`hook_*` `card` + `proof_*` `split_top`):** wajib memenuhi **semua 3 syarat**: (1) ada fenomena makro dunia nyata baru di klimaks, (2) cutaway 3D tetap muat lega di paruh bawah (`~620–680px`), dan (3) tersedia jendela klimaks `>= 4.5s` bebas `peek_in`.
+  - `layout`: `"card"` *(kartu berbingkai tinta `#25282D` yang **default global berada di tengah layar vertikal** `centerY: true` dan **otomatis memilih horizontal/vertikal** lewat `orientation: "auto" | "horizontal" | "vertical"`: horizontal `944×540` di `topPx: 690`; vertikal **fleksibel** mengikuti rasio asli media atau `aspectRatio` dalam batas default `maxWidthPx: 840 × maxHeightPx: 940` — mendukung `widthPx`, `heightPx`, `aspectRatio`, `minWidthPx`, `minHeightPx`, `scale`, dan `verticalOffsetPx`; `hookHeadline` otomatis merapat di atas kartu)* | `"split_top"` *(panel penuh paruh atas `heightPx: 748`, garis pemisah tinta + auto-geser/sembunyikan HUD atas; naikkan `cameraKeys[].target.y` agar 3D cutaway + Leo turun rapi di bawah panel)*
   - `exitStyle`: `"default"` | `"tv_off"` *(animasi keluar CRT: flicker → kolaps garis fosfor horizontal → titik tengah padam)*
-  - Field: `{ id, layout, orientation?: "auto"|"horizontal"|"vertical", file: "clips/nama.mp4", start, end, clipStart?, playbackRate?, loop?, enterSec?, exitSec?, exitStyle?, fit?: "cover"|"contain", objectPosition?, centerY?, topPx?, heightPx?, sideMarginPx?, borderWidth?, badge?, caption?, seamLabel?, tone?: "fault"|"neutral"|"solved", showTimecode?, zoom?, placeholder? }`
+  - Field: `{ id, layout, orientation?: "auto"|"horizontal"|"vertical", file: "clips/nama.mp4", start, end, clipStart?, playbackRate?, loop?, enterSec?, exitSec?, exitStyle?, fit?: "cover"|"contain", objectPosition?, centerY?, verticalOffsetPx?, aspectRatio?: "auto"|"9:16"|"3:4"|"4:5"|"2:3"|number, widthPx?, heightPx?, maxWidthPx?, maxHeightPx?, minWidthPx?, minHeightPx?, scale?, topPx?, sideMarginPx?, borderWidth?, badge?, caption?, seamLabel?, tone?: "fault"|"neutral"|"solved", showTimecode?, zoom?, placeholder? }`
 - **`postProcess`** *(opsional — dipakai single-pass oleh `render.mjs`, `work.mjs`, dan Dev HUD preview)*:
   - `speedPreset`: `"none"` (1.00×) | `"snappy"` (1.08×) | `"reels"` (1.15×) | `"fast"` (1.20×) | `"turbo"` (1.25×) | `"shorts"` (auto-fit `≤ 58.5s`)
   - Field lain: `speed?: number` (0.5–2.5), `targetSec?: number`, `fps?: number`, `replace?: boolean`

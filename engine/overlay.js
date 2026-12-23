@@ -328,7 +328,7 @@ export function createOverlay(THREE, blueprint, voEnvelope, cutoutRig, opts = {}
     // 5. Subtitle Style Config (apply all blueprint.subtitlesStyle properties with theme defaults)
     const subStyle = blueprint.subtitlesStyle || {};
     const subDefaults = theme.subtitlesDefaults || {};
-    subLayer.style.bottom = `${subStyle.bottomPct ?? 29}%`;
+    subLayer.style.bottom = `${subStyle.bottomPct ?? 25}%`;
     subLayer.style.left = `${subStyle.sideMarginPx ?? 64}px`;
     subLayer.style.right = `${subStyle.sideMarginPx ?? 64}px`;
     subLayer.style.gap = `${subStyle.gapY ?? 8}px ${subStyle.gapX ?? 18}px`;

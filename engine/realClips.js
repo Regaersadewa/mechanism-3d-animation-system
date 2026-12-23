@@ -9,8 +9,36 @@ const STAGE_H = 1920;
 // Global default 1/2-screen centered card presets (auto-selected by orientation/media aspect)
 const CARD_PRESETS = {
     horizontal: { heightPx: 540, sideMarginPx: 68 },  // 944x540 (16:9), centered at topPx=690
-    vertical: { heightPx: 960, sideMarginPx: 205 }    // 670x960 (~7:10, 1/2 height), centered at topPx=480
+    vertical: {
+        heightPx: 880,
+        sideMarginPx: 205,
+        maxWidthPx: 840,
+        maxHeightPx: 940,
+        minWidthPx: 460,
+        minHeightPx: 540,
+        defaultAspect: 670 / 960
+    }
 };
+
+function parseAspectRatio(val) {
+    if (val === undefined || val === null || val === '' || val === 'auto') return null;
+    if (typeof val === 'number' && Number.isFinite(val) && val > 0.2 && val < 5.0) return val;
+    if (typeof val === 'string') {
+        const s = val.trim();
+        const m = s.match(/^(\d+(?:\.\d+)?)\s*[:/xX]\s*(\d+(?:\.\d+)?)$/);
+        if (m) {
+            const w = parseFloat(m[1]);
+            const h = parseFloat(m[2]);
+            if (w > 0 && h > 0) {
+                const r = w / h;
+                return r > 0.2 && r < 5.0 ? r : null;
+            }
+        }
+        const n = parseFloat(s);
+        if (Number.isFinite(n) && n > 0.2 && n < 5.0) return n;
+    }
+    return null;
+}
 
 const IMAGE_EXTS = ['.png', '.jpg', '.jpeg', '.webp'];
 const VIDEO_EXTS = ['.mp4', '.webm', '.mov', '.mkv', '.m4v', '.avi'];
@@ -158,37 +186,126 @@ export function createRealClips({ project, blueprint, theme }) {
         container.innerHTML = '';
     }
 
-    function applyCardGeometry(entry, resolvedOrient) {
+    function computeCardRect(raw, orient, centerY, mediaW = 0, mediaH = 0) {
+        const isVert = orient === 'vertical';
+        const preset = isVert ? CARD_PRESETS.vertical : CARD_PRESETS.horizontal;
+        const hasExplicitHeight = raw.heightPx !== undefined;
+        const hasExplicitWidth = raw.widthPx !== undefined || raw.sideMarginPx !== undefined;
+        const explicitAspect = parseAspectRatio(raw.aspectRatio);
+        const scale = clamp(Number(raw.scale ?? 1.0) || 1.0, 0.5, 1.35);
+        const vOffset = Math.round(raw.verticalOffsetPx ?? 0);
+
+        let widthPx;
+        let heightPx;
+
+        if (isVert) {
+            const aspect = explicitAspect !== null
+                ? explicitAspect
+                : (mediaW > 0 && mediaH > 0)
+                    ? clamp(mediaW / mediaH, 0.48, 0.95)
+                    : preset.defaultAspect;
+            const maxW = clamp(Math.round(raw.maxWidthPx ?? preset.maxWidthPx), 360, STAGE_W - 80);
+            const maxH = clamp(Math.round(raw.maxHeightPx ?? preset.maxHeightPx), 420, STAGE_H - 360);
+            const minW = Math.round(raw.minWidthPx ?? preset.minWidthPx);
+            const minH = Math.round(raw.minHeightPx ?? preset.minHeightPx);
+
+            if (hasExplicitHeight && hasExplicitWidth) {
+                const baseW = raw.widthPx !== undefined
+                    ? Number(raw.widthPx)
+                    : (STAGE_W - Number(raw.sideMarginPx) * 2);
+                widthPx = Math.round(baseW * scale);
+                heightPx = Math.round(Number(raw.heightPx) * scale);
+            } else if (hasExplicitHeight) {
+                heightPx = Math.round(Number(raw.heightPx) * scale);
+                widthPx = clamp(Math.round(heightPx * aspect), minW, maxW);
+            } else if (hasExplicitWidth) {
+                const baseW = raw.widthPx !== undefined
+                    ? Number(raw.widthPx)
+                    : (STAGE_W - Number(raw.sideMarginPx) * 2);
+                widthPx = Math.round(baseW * scale);
+                heightPx = clamp(Math.round(widthPx / aspect), minH, maxH);
+            } else {
+                // Pure auto-flexible: fit aspect cleanly inside maxW x maxH
+                if (maxH * aspect <= maxW) {
+                    heightPx = maxH;
+                    widthPx = Math.round(maxH * aspect);
+                } else {
+                    widthPx = maxW;
+                    heightPx = Math.round(maxW / aspect);
+                }
+                if (Math.abs(scale - 1.0) > 0.001) {
+                    widthPx = clamp(Math.round(widthPx * scale), minW, maxW);
+                    heightPx = clamp(Math.round(heightPx * scale), minH, maxH);
+                }
+            }
+        } else {
+            // Horizontal: preserve existing behavior unless widthPx/aspectRatio/scale/verticalOffsetPx are set
+            const hasNewOpt = raw.widthPx !== undefined || explicitAspect !== null || Math.abs(scale - 1.0) > 0.001;
+            if (!hasNewOpt) {
+                heightPx = Math.round(raw.heightPx ?? preset.heightPx);
+                const sm = Math.round(raw.sideMarginPx ?? preset.sideMarginPx);
+                widthPx = STAGE_W - sm * 2;
+            } else {
+                const baseW = raw.widthPx !== undefined
+                    ? Number(raw.widthPx)
+                    : raw.sideMarginPx !== undefined
+                        ? (STAGE_W - Number(raw.sideMarginPx) * 2)
+                        : (STAGE_W - preset.sideMarginPx * 2);
+                if (hasExplicitHeight && hasExplicitWidth) {
+                    widthPx = Math.round(baseW * scale);
+                    heightPx = Math.round(Number(raw.heightPx) * scale);
+                } else if (explicitAspect !== null && hasExplicitWidth) {
+                    widthPx = Math.round(baseW * scale);
+                    heightPx = Math.round(widthPx / explicitAspect);
+                } else if (explicitAspect !== null && hasExplicitHeight) {
+                    heightPx = Math.round(Number(raw.heightPx) * scale);
+                    widthPx = clamp(Math.round(heightPx * explicitAspect), 400, STAGE_W - 48);
+                } else {
+                    widthPx = clamp(Math.round(baseW * scale), 400, STAGE_W - 48);
+                    heightPx = Math.round((raw.heightPx ?? preset.heightPx) * scale);
+                }
+            }
+        }
+
+        const sideMargin = raw.sideMarginPx !== undefined && raw.widthPx === undefined && Math.abs(scale - 1.0) < 0.001
+            ? Math.round(raw.sideMarginPx)
+            : Math.round((STAGE_W - widthPx) * 0.5);
+        const defaultTop = centerY
+            ? Math.round((STAGE_H - heightPx) * 0.5) + vOffset
+            : 254 + vOffset;
+        const topPx = raw.topPx !== undefined
+            ? Math.round(raw.topPx)
+            : clamp(defaultTop, 120, Math.max(120, STAGE_H - heightPx - 120));
+
+        return { widthPx, heightPx, sideMargin, topPx };
+    }
+
+    function applyCardGeometry(entry, resolvedOrient, mediaW = 0, mediaH = 0) {
         if (entry.isSplit) return;
-        const raw = entry.cfg;
         const orient = resolvedOrient === 'vertical' ? 'vertical' : 'horizontal';
-        const preset = CARD_PRESETS[orient];
-        const heightPx = Math.round(raw.heightPx ?? preset.heightPx);
-        const sideMargin = Math.round(raw.sideMarginPx ?? preset.sideMarginPx);
-        const widthPx = STAGE_W - sideMargin * 2;
-        const defaultTop = entry.centerY ? Math.round((STAGE_H - heightPx) * 0.5) : 254;
-        const topPx = Math.round(raw.topPx ?? defaultTop);
+        const rect = computeCardRect(entry.cfg, orient, entry.centerY, mediaW, mediaH);
 
         entry.orientation = orient;
-        entry.topPx = topPx;
-        entry.heightPx = heightPx;
-        entry.widthPx = widthPx;
+        entry.topPx = rect.topPx;
+        entry.heightPx = rect.heightPx;
+        entry.widthPx = rect.widthPx;
         entry.lastDrawnKey = '';
 
-        entry.wrap.style.left = `${sideMargin}px`;
-        entry.wrap.style.top = `${topPx}px`;
-        entry.wrap.style.width = `${widthPx}px`;
-        entry.wrap.style.height = `${heightPx}px`;
-        if (entry.canvas.width !== widthPx) entry.canvas.width = widthPx;
-        if (entry.canvas.height !== heightPx) entry.canvas.height = heightPx;
+        entry.wrap.style.left = `${rect.sideMargin}px`;
+        entry.wrap.style.top = `${rect.topPx}px`;
+        entry.wrap.style.width = `${rect.widthPx}px`;
+        entry.wrap.style.height = `${rect.heightPx}px`;
+        if (entry.canvas.width !== rect.widthPx) entry.canvas.width = rect.widthPx;
+        if (entry.canvas.height !== rect.heightPx) entry.canvas.height = rect.heightPx;
     }
 
     function maybeAutoOrient(entry, srcW, srcH) {
-        if (entry.isSplit || entry.orientationMode !== 'auto' || entry.hasExplicitSize) return;
-        if (!srcW || !srcH) return;
+        if (entry.isSplit || !srcW || !srcH) return;
+        if (entry.hasExplicitHeight && entry.hasExplicitWidth) return;
         const detected = (srcW / srcH) < 0.9 ? 'vertical' : 'horizontal';
-        if (detected !== entry.orientation) {
-            applyCardGeometry(entry, detected);
+        const targetOrient = entry.orientationMode === 'auto' ? detected : entry.orientationMode;
+        if (targetOrient !== entry.orientation || targetOrient === 'vertical') {
+            applyCardGeometry(entry, targetOrient, srcW, srcH);
         }
     }
 
@@ -200,17 +317,19 @@ export function createRealClips({ project, blueprint, theme }) {
             raw.orientation === 'vertical' || raw.orientation === 'horizontal'
                 ? raw.orientation
                 : 'auto';
-        const hasExplicitSize = raw.heightPx !== undefined || raw.sideMarginPx !== undefined;
+        const hasExplicitHeight = raw.heightPx !== undefined;
+        const hasExplicitWidth = raw.widthPx !== undefined || raw.sideMarginPx !== undefined;
+        const hasExplicitSize = hasExplicitHeight || hasExplicitWidth;
         const centerY = raw.centerY !== false; // Global default: vertically centered on screen
         const initialOrient = orientationMode === 'vertical' ? 'vertical' : 'horizontal';
-        const preset = CARD_PRESETS[initialOrient];
 
-        const defaultHeight = isSplit ? 748 : preset.heightPx;
-        const heightPx = Math.round(raw.heightPx ?? defaultHeight);
-        const defaultTop = isSplit ? 0 : centerY ? Math.round((STAGE_H - heightPx) * 0.5) : 254;
-        const topPx = isSplit ? 0 : Math.round(raw.topPx ?? defaultTop);
-        const sideMargin = isSplit ? 0 : Math.round(raw.sideMarginPx ?? preset.sideMarginPx);
-        const widthPx = isSplit ? STAGE_W : STAGE_W - sideMargin * 2;
+        const initRect = isSplit
+            ? { widthPx: STAGE_W, heightPx: Math.round(raw.heightPx ?? 748), sideMargin: 0, topPx: 0 }
+            : computeCardRect(raw, initialOrient, centerY, 0, 0);
+        const heightPx = initRect.heightPx;
+        const topPx = initRect.topPx;
+        const sideMargin = initRect.sideMargin;
+        const widthPx = initRect.widthPx;
         const borderWidth = raw.borderWidth ?? (isSplit ? 5 : 4);
         const exitStyle = raw.exitStyle || 'default';
 
@@ -281,6 +400,8 @@ export function createRealClips({ project, blueprint, theme }) {
             isSplit,
             orientationMode,
             orientation: initialOrient,
+            hasExplicitHeight,
+            hasExplicitWidth,
             hasExplicitSize,
             centerY,
             exitStyle,

@@ -718,7 +718,7 @@ def build_blueprint_auto(project_slug: str, locked_duration: float, subtitle_chu
         },
         "subtitles": subtitle_chunks,
         "subtitlesStyle": {
-            "bottomPct": 29,
+            "bottomPct": 25,
             "sideMarginPx": 64,
             "fontFamily": "Inter",
             "fontSizePx": 50,

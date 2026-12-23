@@ -2,9 +2,9 @@
   "hookBeat": {
     "enabled": true,
     "start": 0.0,
-    "end": 3.35,
-    "headline": "SAME CLICK. OPPOSITE RESULT.",
-    "accentWords": ["SAME", "OPPOSITE"],
+    "end": 3.45,
+    "headline": "HOW DOES A PEN REMEMBER?",
+    "accentWords": ["PEN", "REMEMBER"],
     "mode": "in_media_res_failure",
     "rewindToSec": null,
     "scaleHint": null
@@ -12,39 +12,65 @@
 
   "hookSfx": {
     "enabled": true,
-    "time": 0.48,
+    "time": 0.55,
     "type": "click_snap",
     "durationSec": 0.18,
     "pan": 0.0,
-    "gain": 0.90,
+    "gain": 0.92,
     "file": null
   },
 
   "audioTheme": "playful_pluck",
 
+  "bgm": {
+    "mode": "auto",
+    "sfxGain": 1.25
+  },
+
   "audioStates": [
-    { "start": 0.0, "end": 14.8, "state": "fault" },
-    { "start": 14.8, "end": 49.36, "state": "neutral" },
-    { "start": 49.36, "end": 68.75, "state": "solved" }
+    { "start": 0.0, "end": 9.10, "state": "fault" },
+    { "start": 9.10, "end": 38.70, "state": "neutral" },
+    { "start": 38.70, "end": 68.00, "state": "solved" }
   ],
 
   "silenceDrops": [
-    { "start": 14.25, "end": 14.80, "floorDb": -38 },
-    { "start": 48.60, "end": 49.36, "floorDb": -42 }
+    { "start": 37.95, "end": 38.68, "floorDb": -36 },
+    { "start": 61.88, "end": 62.38, "floorDb": -38 }
   ],
 
   "ending": {
     "mode": "seamless_loop",
     "loopMatchPose": true,
     "loopPhaseCycles": 6,
-    "loopCloseStartSec": 66.8,
+    "loopCloseStartSec": 66.0,
     "loopTailFoldSec": 0.08
+  },
+
+  "postProcess": {
+    "speedPreset": "shorts"
   },
 
   "theme": "drafting_paper",
 
+  "staging": {
+    "enabled": true,
+    "preset": "drafting_desk",
+    "props": true
+  },
+
+  "background": {
+    "style": "drafting_grid",
+    "patternOpacity": 0.22,
+    "patternScale": 52,
+    "spotStrength": 0.14,
+    "vignette": 0.16,
+    "grain": 0.02,
+    "parallax": 0.12,
+    "frame": true
+  },
+
   "subtitlesStyle": {
-    "bottomPct": 29
+    "bottomPct": 25
   },
 
   "palette": {
@@ -66,43 +92,99 @@
     "accent": "Rotary Cam"
   },
 
+  "realClips": [
+    {
+      "id": "hook-pen-click",
+      "layout": "card",
+      "orientation": "auto",
+      "file": "clips/hook_pen_click.mp4",
+      "start": 0.0,
+      "end": 3.45,
+      "clipStart": 0.0,
+      "playbackRate": 1.0,
+      "loop": false,
+      "enterSec": 0.0,
+      "exitSec": 0.42,
+      "exitStyle": "tv_off",
+      "fit": "cover",
+      "objectPosition": "50% 50%",
+      "centerY": true,
+      "aspectRatio": "4:5",
+      "maxHeightPx": 820,
+      "verticalOffsetPx": -100,
+      "borderWidth": 4,
+      "badge": "ILLUSTRATION · CLICK PEN DESK TEST",
+      "caption": "ONE BUTTON · LOCKS OUT & RETRACTS",
+      "tone": "neutral",
+      "showTimecode": true
+    }
+  ],
+
+  "topCards": [
+    {
+      "start": 3.75,
+      "end": 8.85,
+      "variant": "question",
+      "icon": "question",
+      "eyebrow": "EVERYDAY MYSTERY",
+      "title": "SAME PUSH — TWO RESULTS?",
+      "pills": ["CLICK 1: LOCKS OUT", "CLICK 2: SNAPS IN"],
+      "system": "accent"
+    },
+    {
+      "start": 9.20,
+      "end": 14.45,
+      "variant": "fact",
+      "icon": "no_spark",
+      "eyebrow": "NO SWITCH INSIDE",
+      "title": "PURE ROTARY RAMP MECHANISM",
+      "pills": ["ZERO ELECTRONICS", "ZERO LATCHES"],
+      "system": "control"
+    }
+  ],
+
   "masterClock": [
     { "t": 0.0, "speed": 1.0 },
-    { "t": 26.75, "speed": 0.25 },
-    { "t": 59.85, "speed": 1.0 },
-    { "t": 68.75, "speed": 1.0 }
+    { "t": 31.80, "speed": 0.30 },
+    { "t": 56.60, "speed": 0.75 },
+    { "t": 62.35, "speed": 1.0 },
+    { "t": 68.00, "speed": 1.0 }
   ],
 
   "cameraKeys": [
-    { "t": 0.0, "pos": [0.0, 3.05, 11.6], "target": [0.0, 2.95, 0.0], "vScale": 2.15, "ease": "smooth" },
-    { "t": 10.5, "pos": [1.8, 3.25, 11.0], "target": [0.0, 3.00, 0.0], "vScale": 2.15, "ease": "punch_in" },
-    { "t": 15.8, "pos": [2.2, 3.55, 9.4], "target": [0.0, 3.20, 0.0], "vScale": 2.15, "ease": "smooth" },
-    { "t": 21.2, "pos": [2.4, 4.25, 7.5], "target": [0.0, 3.90, 0.0], "vScale": 2.15, "ease": "smooth" },
-    { "t": 34.8, "pos": [2.1, 4.10, 7.7], "target": [0.0, 3.85, 0.0], "vScale": 2.15, "ease": "snap" },
-    { "t": 38.0, "pos": [-2.3, 3.90, 8.1], "target": [0.0, 3.60, 0.0], "vScale": 2.15, "ease": "smooth" },
-    { "t": 47.6, "pos": [-1.8, 3.95, 7.9], "target": [0.0, 3.65, 0.0], "vScale": 2.15, "ease": "punch_in" },
-    { "t": 49.6, "pos": [2.3, 4.25, 7.1], "target": [0.0, 3.85, 0.0], "vScale": 2.15, "ease": "smooth" },
-    { "t": 56.6, "pos": [2.1, 4.15, 7.3], "target": [0.0, 3.80, 0.0], "vScale": 2.15, "ease": "smooth" },
-    { "t": 58.2, "pos": [1.9, 2.95, 9.5], "target": [0.0, 2.65, 0.0], "vScale": 2.15, "ease": "smooth" },
-    { "t": 60.5, "pos": [2.0, 3.40, 8.7], "target": [0.0, 3.10, 0.0], "vScale": 2.15, "ease": "smooth" },
-    { "t": 65.5, "pos": [0.8, 3.15, 10.8], "target": [0.0, 2.95, 0.0], "vScale": 2.15, "ease": "smooth" },
-    { "t": 68.75, "pos": [0.0, 3.05, 11.6], "target": [0.0, 2.95, 0.0], "vScale": 2.15 }
+    { "t": 0.0, "pos": [0.0, 3.10, 13.8], "target": [0.0, 2.95, 0.0], "vScale": 2.15, "ease": "hold" },
+    { "t": 3.55, "pos": [0.0, 3.10, 13.8], "target": [0.0, 2.95, 0.0], "vScale": 2.15, "ease": "punch_in" },
+    { "t": 5.20, "pos": [1.55, 3.40, 12.6], "target": [0.0, 3.25, 0.0], "vScale": 2.15, "ease": "smooth" },
+    { "t": 11.80, "pos": [-1.45, 3.42, 12.4], "target": [0.0, 3.25, 0.0], "vScale": 2.15, "ease": "smooth" },
+    { "t": 16.50, "pos": [2.15, 3.65, 9.2], "target": [0.0, 3.25, 0.0], "vScale": 2.15, "ease": "punch_in" },
+    { "t": 22.80, "pos": [2.35, 4.25, 7.6], "target": [0.0, 3.92, 0.0], "vScale": 2.15, "ease": "smooth" },
+    { "t": 30.80, "pos": [2.10, 4.10, 7.9], "target": [0.0, 3.85, 0.0], "vScale": 2.15, "ease": "snap" },
+    { "t": 35.80, "pos": [2.25, 4.00, 7.3], "target": [0.0, 3.72, 0.0], "vScale": 2.15, "ease": "smooth" },
+    { "t": 43.40, "pos": [2.35, 4.20, 7.2], "target": [0.0, 3.80, 0.0], "vScale": 2.15, "ease": "punch_in" },
+    { "t": 46.80, "pos": [-2.25, 3.88, 8.2], "target": [0.0, 3.55, 0.0], "vScale": 2.15, "ease": "smooth" },
+    { "t": 51.80, "pos": [-1.85, 3.55, 8.4], "target": [0.0, 3.25, 0.0], "vScale": 2.15, "ease": "punch_out" },
+    { "t": 56.60, "pos": [2.10, 4.05, 7.6], "target": [0.0, 3.78, 0.0], "vScale": 2.15, "ease": "smooth" },
+    { "t": 62.20, "pos": [2.25, 4.25, 7.2], "target": [0.0, 3.88, 0.0], "vScale": 2.15, "ease": "snap" },
+    { "t": 65.40, "pos": [1.10, 3.30, 10.6], "target": [0.0, 3.00, 0.0], "vScale": 2.15, "ease": "smooth" },
+    { "t": 68.00, "pos": [0.0, 3.10, 13.8], "target": [0.0, 2.95, 0.0], "vScale": 2.15 }
   ],
 
   "cameraShakes": [
-    { "t": 0.48, "duration": 0.22, "intensity": 0.08, "freq": 38 },
-    { "t": 2.25, "duration": 0.20, "intensity": 0.07, "freq": 36 },
-    { "t": 5.10, "duration": 0.20, "intensity": 0.07, "freq": 36 },
-    { "t": 7.25, "duration": 0.20, "intensity": 0.07, "freq": 36 },
-    { "t": 56.20, "duration": 0.26, "intensity": 0.09, "freq": 40 },
-    { "t": 64.40, "duration": 0.22, "intensity": 0.08, "freq": 38 }
+    { "t": 0.72, "duration": 0.22, "intensity": 0.07, "freq": 38 },
+    { "t": 2.22, "duration": 0.20, "intensity": 0.07, "freq": 38 },
+    { "t": 4.85, "duration": 0.22, "intensity": 0.08, "freq": 36 },
+    { "t": 7.60, "duration": 0.22, "intensity": 0.08, "freq": 36 },
+    { "t": 35.65, "duration": 0.24, "intensity": 0.07, "freq": 34 },
+    { "t": 43.35, "duration": 0.28, "intensity": 0.10, "freq": 42 },
+    { "t": 58.20, "duration": 0.22, "intensity": 0.07, "freq": 36 },
+    { "t": 63.35, "duration": 0.30, "intensity": 0.11, "freq": 44 }
   ],
 
   "sectionCuts": [
     {
-      "start": 14.8,
-      "end": 66.8,
-      "rampSec": 0.75,
+      "start": 16.15,
+      "end": 66.0,
+      "rampSec": 0.65,
       "mode": "plane",
       "normal": [0, 0, 1],
       "offsetOpen": 0.04,
@@ -114,52 +196,52 @@
     {
       "system": "accent",
       "origin": [0.0, 4.14, 0.35],
-      "start": 17.4,
-      "duration": 1.2,
+      "start": 17.20,
+      "duration": 1.15,
       "maxRadius": 4.5,
-      "end": 66.6
+      "end": 65.8
     },
     {
       "system": "control",
-      "origin": [0.0, 4.22, -0.48],
-      "start": 21.2,
-      "duration": 1.3,
+      "origin": [0.0, 4.22, -0.46],
+      "start": 23.40,
+      "duration": 1.25,
       "maxRadius": 5.5,
-      "end": 66.6
+      "end": 65.8
     },
     {
       "system": "transmission",
       "origin": [0.0, 4.55, 0.25],
-      "start": 27.0,
-      "duration": 1.2,
+      "start": 31.90,
+      "duration": 1.20,
       "maxRadius": 6.5,
-      "end": 66.6
+      "end": 65.8
     },
     {
       "system": "energy",
       "origin": [0.0, 2.15, 0.22],
-      "start": 39.6,
-      "duration": 1.1,
-      "maxRadius": 4.0,
-      "end": 66.6
+      "start": 38.70,
+      "duration": 1.10,
+      "maxRadius": 4.2,
+      "end": 65.8
     }
   ],
 
   "explodeLayers": [
     {
       "layer": "plunger",
-      "start": 36.4,
-      "end": 47.4,
-      "rampSec": 0.65,
+      "start": 46.60,
+      "end": 52.30,
+      "rampSec": 0.55,
       "offset": [0, 0.72, 0]
     }
   ],
 
   "focusModes": [
     {
-      "start": 49.4,
-      "end": 58.6,
-      "rampSec": 0.40,
+      "start": 38.80,
+      "end": 46.00,
+      "rampSec": 0.35,
       "keepSystems": ["accent", "control", "energy"]
     }
   ],
@@ -169,7 +251,7 @@
     "leo": [
       {
         "start": 0.0,
-        "end": 8.7,
+        "end": 9.10,
         "mode": "normal",
         "anchor": "floor_left",
         "attach": "static_perch",
@@ -179,8 +261,8 @@
         "worldHeight": 1.72
       },
       {
-        "start": 8.7,
-        "end": 15.6,
+        "start": 9.10,
+        "end": 16.15,
         "mode": "normal",
         "anchor": "floor_left",
         "attach": "static_perch",
@@ -190,8 +272,8 @@
         "worldHeight": 1.72
       },
       {
-        "start": 15.6,
-        "end": 16.4,
+        "start": 16.15,
+        "end": 16.85,
         "mode": "dive_in",
         "fromAnchor": "floor_left",
         "toAnchor": "cutaway_rim",
@@ -203,8 +285,8 @@
         "toScreenHeightPct": 0.18
       },
       {
-        "start": 16.4,
-        "end": 26.7,
+        "start": 16.85,
+        "end": 31.80,
         "mode": "miniature",
         "anchor": "cutaway_rim",
         "attach": "static_perch",
@@ -214,8 +296,8 @@
         "screenHeightPct": 0.18
       },
       {
-        "start": 26.7,
-        "end": 36.4,
+        "start": 31.80,
+        "end": 38.70,
         "mode": "miniature",
         "anchor": "plunger_ride",
         "attach": "dynamic_ride",
@@ -227,12 +309,12 @@
         "hopArcHeight": 0.45
       },
       {
-        "start": 36.4,
-        "end": 49.3,
+        "start": 38.70,
+        "end": 46.20,
         "mode": "miniature",
         "anchor": "cutaway_rim",
         "attach": "static_perch",
-        "pose": "panic",
+        "pose": "nerdy_hype",
         "eye": "wide",
         "facing": "right",
         "screenHeightPct": 0.18,
@@ -240,19 +322,19 @@
         "hopArcHeight": 0.55
       },
       {
-        "start": 49.3,
-        "end": 59.8,
+        "start": 46.20,
+        "end": 52.80,
         "mode": "miniature",
         "anchor": "cutaway_rim",
         "attach": "static_perch",
-        "pose": "nerdy_hype",
-        "eye": "wide",
+        "pose": "explaining",
+        "eye": "neutral",
         "facing": "right",
         "screenHeightPct": 0.18
       },
       {
-        "start": 59.8,
-        "end": 65.8,
+        "start": 52.80,
+        "end": 62.20,
         "mode": "miniature",
         "anchor": "cutaway_rim",
         "attach": "static_perch",
@@ -262,8 +344,19 @@
         "screenHeightPct": 0.18
       },
       {
-        "start": 65.8,
-        "end": 66.5,
+        "start": 62.20,
+        "end": 65.20,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "static_perch",
+        "pose": "nerdy_hype",
+        "eye": "wide",
+        "facing": "right",
+        "screenHeightPct": 0.18
+      },
+      {
+        "start": 65.20,
+        "end": 65.95,
         "mode": "dive_in",
         "fromAnchor": "cutaway_rim",
         "toAnchor": "floor_left",
@@ -275,8 +368,8 @@
         "toWorldHeight": 1.72
       },
       {
-        "start": 66.5,
-        "end": 68.75,
+        "start": 65.95,
+        "end": 68.00,
         "mode": "normal",
         "anchor": "floor_left",
         "attach": "static_perch",
@@ -289,7 +382,7 @@
     "asker": [
       {
         "start": 0.0,
-        "end": 8.8,
+        "end": 9.10,
         "mode": "normal",
         "anchor": "floor_right",
         "attach": "static_perch",
@@ -298,8 +391,8 @@
         "worldHeight": 1.68
       },
       {
-        "start": 8.8,
-        "end": 14.8,
+        "start": 9.10,
+        "end": 14.55,
         "mode": "normal",
         "anchor": "floor_right",
         "attach": "static_perch",
@@ -308,15 +401,39 @@
         "worldHeight": 1.68
       },
       {
-        "start": 30.9,
-        "end": 34.7,
+        "start": 14.55,
+        "end": 16.15,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "surprised",
+        "facing": "left",
+        "worldHeight": 1.68
+      },
+      {
+        "start": 30.50,
+        "end": 31.70,
         "mode": "peek_in",
         "corner": "top_right",
         "pose": "confused"
       },
       {
-        "start": 66.5,
-        "end": 68.75,
+        "start": 46.15,
+        "end": 48.15,
+        "mode": "peek_in",
+        "corner": "top_right",
+        "pose": "surprised"
+      },
+      {
+        "start": 52.80,
+        "end": 56.50,
+        "mode": "peek_in",
+        "corner": "top_right",
+        "pose": "skeptical"
+      },
+      {
+        "start": 65.95,
+        "end": 68.00,
         "mode": "normal",
         "anchor": "floor_right",
         "attach": "static_perch",
@@ -328,9 +445,9 @@
   },
 
   "figHeaders": [
-    { "start": 14.8, "end": 26.7, "text": "FIG. 1 · CLICK PEN CUTAWAY · BARREL & ROTARY CAM" },
-    { "start": 26.7, "end": 59.8, "text": "FIG. 2 · CAM RAMP & STOP SHELF · SHOWN AT 1/4 SPEED" },
-    { "start": 59.8, "end": 66.8, "text": "FIG. 3 · SECOND CLICK · DEEP CHANNEL RETRACT" }
+    { "start": 16.15, "end": 31.75, "text": "FIG. 1 · CLICK PEN CUTAWAY · BARREL & ROTARY CAM" },
+    { "start": 31.75, "end": 56.55, "text": "FIG. 2 · CAM RAMP & SHALLOW LEDGE · SLOW MOTION" },
+    { "start": 56.55, "end": 66.00, "text": "FIG. 3 · SECOND CLICK · DEEP TRACK SNAP-HOME" }
   ],
 
   "labels": [
@@ -338,12 +455,12 @@
       "id": "rotary-cam",
       "anchor": "rotary_cam",
       "title": "ROTARY CAM",
-      "line": "4 ribs & 45° angled ramps",
+      "line": "4 ribs & angled ramps",
       "system": "accent",
-      "start": 19.2,
-      "dimAt": 26.6,
-      "end": 59.4,
-      "pinPos": [0.96, 0.36],
+      "start": 19.60,
+      "dimAt": 31.60,
+      "end": 41.60,
+      "pinPos": [0.94, 0.36],
       "align": "right"
     },
     {
@@ -352,59 +469,80 @@
       "title": "WALL TRACKS",
       "line": "Trap ribs so cam can't spin",
       "system": "control",
-      "start": 21.4,
-      "dimAt": 29.2,
-      "end": 35.0,
-      "pinPos": [0.04, 0.54],
+      "start": 23.60,
+      "dimAt": 30.20,
+      "end": 34.80,
+      "pinPos": [0.06, 0.54],
       "align": "left"
     },
     {
       "id": "plunger-teeth",
       "anchor": "plunger_teeth",
       "title": "ANGLED TEETH",
-      "line": "Shove cam past guide wall",
+      "line": "Shove ribs off track edge",
       "system": "transmission",
-      "start": 27.2,
-      "dimAt": 35.2,
-      "end": 47.4,
-      "pinPos": [0.04, 0.37],
+      "start": 32.00,
+      "dimAt": 38.40,
+      "end": 51.80,
+      "pinPos": [0.06, 0.37],
       "align": "left"
     },
     {
       "id": "return-spring",
       "anchor": "return_spring",
       "title": "RETURN SPRING",
-      "line": "Pushes up & twists 45°",
+      "line": "Pushes back & twists cam",
       "system": "energy",
-      "start": 39.8,
-      "dimAt": 49.0,
-      "end": 57.4,
-      "pinPos": [0.96, 0.64],
+      "start": 38.90,
+      "dimAt": 46.20,
+      "end": 52.20,
+      "pinPos": [0.06, 0.64],
+      "align": "left"
+    },
+    {
+      "id": "shallow-ledge",
+      "anchor": "stop_shelf",
+      "title": "SHALLOW LEDGE",
+      "line": "Catches rib — tip stays out",
+      "system": "control",
+      "start": 41.80,
+      "dimAt": 45.80,
+      "end": 49.00,
+      "pinPos": [0.94, 0.42],
       "align": "right"
     },
     {
-      "id": "stop-shelf",
-      "anchor": "stop_shelf",
-      "title": "STOP SHELF",
-      "line": "Catches rib to lock tip out",
+      "id": "deep-track",
+      "anchor": "wall_tracks",
+      "title": "DEEP TRACK",
+      "line": "Spring snaps cam back home",
       "system": "control",
-      "start": 53.2,
-      "dimAt": 58.6,
-      "end": 64.6,
-      "pinPos": [0.96, 0.49],
-      "align": "right"
+      "start": 59.50,
+      "dimAt": 62.60,
+      "end": 65.10,
+      "pinPos": [0.06, 0.50],
+      "align": "left"
     }
   ],
 
   "comparisons": [
     {
-      "start": 53.4,
-      "end": 58.8,
-      "value": "45° TWIST",
-      "note": "8 clicks = 1 full turn",
+      "start": 42.80,
+      "end": 46.10,
+      "value": "45° LOCK",
+      "note": "Ribs catch shallow ledge",
       "align": "left",
-      "topPx": 98,
-      "fontSizePx": 92
+      "topPx": 108,
+      "fontSizePx": 86
+    },
+    {
+      "start": 62.80,
+      "end": 65.30,
+      "value": "0° HOME",
+      "note": "Snaps into deep track",
+      "align": "left",
+      "topPx": 108,
+      "fontSizePx": 86
     }
   ],
 
@@ -418,8 +556,23 @@
       "unit": "°",
       "min": 0,
       "max": 90,
-      "start": 16.5,
-      "end": 38.0,
+      "start": 16.80,
+      "end": 30.20,
+      "corner": "top_right",
+      "system": "accent",
+      "decimals": 0
+    },
+    {
+      "id": "cam-twist-push",
+      "type": "dial",
+      "metricKey": "camStepDeg",
+      "label": "CAM TWIST",
+      "sublabel": "SLIP TO LEDGE",
+      "unit": "°",
+      "min": 0,
+      "max": 90,
+      "start": 31.90,
+      "end": 45.80,
       "corner": "top_right",
       "system": "accent",
       "decimals": 0
@@ -433,23 +586,23 @@
       "unit": "%",
       "min": 0,
       "max": 100,
-      "start": 38.5,
-      "end": 49.2,
+      "start": 48.30,
+      "end": 52.50,
       "corner": "top_right",
       "system": "energy",
       "decimals": 0
     },
     {
-      "id": "cam-twist-climax",
+      "id": "cam-twist-retract",
       "type": "dial",
       "metricKey": "camStepDeg",
       "label": "CAM TWIST",
-      "sublabel": "LOCK SHELF",
+      "sublabel": "DEEP TRACK",
       "unit": "°",
       "min": 0,
       "max": 90,
-      "start": 49.4,
-      "end": 65.5,
+      "start": 56.70,
+      "end": 65.10,
       "corner": "top_right",
       "system": "accent",
       "decimals": 0
@@ -463,34 +616,39 @@
   },
 
   "emphasisWords": [
+    "remembers",
     "lock",
-    "snap",
+    "release",
     "switch",
     "ramp",
-    "sideways",
-    "slice",
     "cam",
-    "trapped",
+    "tracks",
+    "spin",
     "angled",
-    "slope",
     "spring",
-    "forty-five",
-    "shelf",
+    "ledge",
+    "latch",
+    "gears",
     "opposite"
   ],
 
   "sfx": [
-    { "t": 0.85, "type": "lock_chime", "pan": 0.0, "gain": 0.55 },
-    { "t": 2.25, "type": "click_snap", "pan": 0.0, "gain": 0.65 },
-    { "t": 5.10, "type": "lock_chime", "pan": 0.0, "gain": 0.55 },
-    { "t": 7.25, "type": "click_snap", "pan": 0.0, "gain": 0.65 },
-    { "t": 14.80, "type": "cut_swish", "pan": 0.0, "gain": 0.65 },
-    { "t": 15.70, "type": "pop_shrink", "pan": -0.2, "gain": 0.65 },
-    { "t": 39.80, "type": "spring_twang", "pan": 0.0, "gain": 0.55 },
-    { "t": 52.70, "type": "ratchet_slide", "pan": 0.0, "gain": 0.60 },
-    { "t": 56.20, "type": "lock_chime", "pan": 0.0, "gain": 0.80 },
-    { "t": 64.40, "type": "click_snap", "pan": 0.0, "gain": 0.75 }
+    { "t": 0.72, "type": "click_snap", "durationSec": 0.18, "pan": 0.0, "gain": 0.72 },
+    { "t": 2.22, "type": "click_snap", "durationSec": 0.18, "pan": 0.0, "gain": 0.72 },
+    { "t": 4.85, "type": "lock_chime", "durationSec": 0.28, "pan": 0.0, "gain": 0.62 },
+    { "t": 7.60, "type": "click_snap", "durationSec": 0.18, "pan": 0.0, "gain": 0.70 },
+    { "t": 16.15, "type": "cut_swish", "durationSec": 0.32, "pan": 0.0, "gain": 0.68 },
+    { "t": 16.25, "type": "pop_shrink", "durationSec": 0.24, "pan": -0.2, "gain": 0.65 },
+    { "t": 28.45, "type": "jam_click", "durationSec": 0.22, "pan": 0.0, "gain": 0.58 },
+    { "t": 35.60, "type": "ratchet_slide", "durationSec": 0.45, "pan": 0.0, "gain": 0.65 },
+    { "t": 38.75, "type": "spring_twang", "durationSec": 0.42, "pan": 0.0, "gain": 0.68 },
+    { "t": 43.35, "type": "lock_chime", "durationSec": 0.36, "pan": 0.0, "gain": 0.88 },
+    { "t": 48.60, "type": "pressure_creak", "durationSec": 0.85, "pan": 0.0, "gain": 0.55 },
+    { "t": 58.15, "type": "ratchet_slide", "durationSec": 0.45, "pan": 0.0, "gain": 0.68 },
+    { "t": 62.40, "type": "spring_twang", "durationSec": 0.35, "pan": 0.0, "gain": 0.72 },
+    { "t": 63.35, "type": "heavy_clunk", "durationSec": 0.28, "pan": 0.0, "gain": 0.82 },
+    { "t": 63.48, "type": "solved_chime", "durationSec": 0.65, "pan": 0.0, "gain": 0.78 }
   ],
 
-  "gridAuditTimes": [0.25, 5.50, 15.80, 19.80, 29.50, 32.50, 41.00, 56.80, 67.80]
+  "gridAuditTimes": [0.75, 5.40, 16.70, 25.00, 31.10, 36.60, 43.80, 49.80, 63.60]
 }

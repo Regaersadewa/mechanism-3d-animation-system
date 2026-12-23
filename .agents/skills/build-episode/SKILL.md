@@ -30,7 +30,7 @@ Sebelum mulai menulis `scene.js`, `clips.js`, atau `director.json`, periksa apak
     1. **Tema Visual & Background (`theme` + `background.style`):** cantumkan 1 rekomendasi terbaik untuk topik episode + daftar preset valid (`editorial_cream`, `drafting_paper`, `blueprint_dark`, `workshop_slate`, `ceramic_studio`, `outdoor_sage`).
     2. **Staging 3D Latar (`staging.preset`):** `auto` *(rekomendasi)*, preset spesifik (`gas_station`, `workshop_bench`, `drafting_desk`, `blueprint_rig`, `ceramic_plumbing`, `outdoor_cargo`), atau `none`.
     3. **Karakter Asker (`characters.askerId`):** *(tampilkan jika `timeline.txt` memuat baris `ASKER`)* `asker_base` *(default)*, `asker_female`, atau `asker_male2` (opsional `askerHueDeg`).
-    4. **Klip Hook Pembuka (`realClips` / `clips.js`):** pakai klip ilustrasi PBR 3D (`clips.js`), pakai footage yang sudah/akan ditaruh di `projects/<SLUG>/clips/`, atau langsung 3D cutaway tanpa `realClips`.
+    4. **Klip Hook & Proof (`realClips` / `clips.js`):** rekomendasikan secara eksplisit **1 klip (`hook_*` saja)** atau **2 klip (`hook_*` + `proof_*` `split_top`)** sesuai aturan di Tahap 2 (jelaskan alasannya singkat), lalu pilihan sumbernya: klip ilustrasi PBR 3D (`clips.js`), footage yang sudah/akan ditaruh di `projects/<SLUG>/clips/`, atau langsung 3D cutaway tanpa `realClips`.
     5. **Audio/BGM & Tempo (`audioTheme`, `bgm`, `postProcess.speedPreset`):** sebutkan apakah `bgm.*` / `sfx.wav` sudah terdeteksi di folder proyek, rekomendasikan `audioTheme` (bila belum ada BGM kustom), serta `speedPreset` (`shorts` bila durasi `timeline.txt` > 59s, atau `snappy` / `reels` / `none`).
     6. **Catatan Tambahan (opsional):** mis. komponen yang ingin ditonjolkan, nuansa warna, atau cukup balas *"lanjut pakai semua rekomendasi"*.
   - Tunggu balasan/konfirmasi pengguna di room chat sebelum lanjut ke Tahap 1.
@@ -47,9 +47,12 @@ Buat `export function createScene({ THREE, blueprint, theme, gears, vfx, createC
 
 1. **Single Source of Truth (`const GEOM = { ... }`):**
    - Letakkan satu objek `const GEOM = { ... }` di bagian paling atas `createScene` yang menyimpan seluruh dimensi nyata: tinggi total, radius, `baseY`, posisi dinding depan `+Z`, dinding belakang `-Z`, elevasi pijakan karakter (`cutawayRimY`, `floorY`), pusat mekanisme, lintasan komponen bergerak, dan jarak `explode`.
-2. **Pemisahan Cutaway (`+Z` vs `-Z`):**
-   - Dinding/casing depan (`+Z`) memakai `createCelMaterial({ ..., isCuttable: true })` dan didaftarkan ke array `cuttablePairs` (`if (opts.isCuttable) cuttablePairs.push(pair);` atau `if (pair.isCuttable) cuttablePairs.push(pair);`).
-   - Dinding belakang (`-Z`), rangka struktural belakang, dan detail padat yang tidak boleh hilang saat iris memakai `isCuttable: false`.
+2. **Pemisahan Cutaway (`+Z` vs `-Z`) & Anti Z-Fighting (Wajib):**
+   - **Silinder / kerucut / casing bundar yang diiris `sectionCuts` (`mode: "plane"`, `offsetOpen > 0`):** **UTAMAKAN satu mesh berongga utuh 360°** (`gears.cylinderBore` atau kerucut/lathe berongga tertutup tanpa *end-cap* di `z = 0`) dengan `createCelMaterial({ ..., isCuttable: true })`. Shader potong otomatis mempertahankan separuh `-Z` secara utuh dan mengarsir ketebalan dinding terpotong secara mulus tanpa garis jahitan.
+   - **DILARANG** membelah casing menjadi dua *half-shell* tertutup (`front` `isCuttable: true` dan `back` `isCuttable: false`, mis. dua `gears.arcRing` `0..PI` dan `PI..2*PI`) yang memiliki *end-cap* datar bertemu (*coplanar*) tepat di **`z = 0`** saat `sectionCuts.offsetOpen > 0`. Sisi belakang *end-cap* `front` (terarsir) akan *Z-fighting* (berkedip bercak) melawan sisi depan *end-cap* `back` (solid) di setiap frame! (Jika terpaksa memakai split *half-shell*, geser bidang mulai *front* atau `offsetOpen` agar tidak ada dua *end-cap* pada bidang yang sama.)
+   - Dinding belakang (`-Z`) dan detail padat non-bundar yang tidak boleh hilang saat iris (seperti rel belakang, braket, atau sirip/track di dalam `-Z` yang tidak menyentuh `z = 0`) tetap memakai `isCuttable: false`.
+   - Jaga **celah mikro `>= 0.003`** secara radial maupun vertikal antar casing/band yang bertumpuk (mis. *nose cone*, *mid-band*, *barrel*, *top collar*, *grip ring*, dan *track* dalam) agar tidak ada dua permukaan *coplanar* atau saling menembus di bidang iris.
+   - Semua material `isCuttable: true` wajib didaftarkan ke array `cuttablePairs` (`if (pair.isCuttable) cuttablePairs.push(pair);`).
 3. **Invarian Geometri & Material (Wajib):**
    - Semua `ExtrudeGeometry` wajib `bevelEnabled: false`.
    - Semua `THREE.LatheGeometry` wajib urutan titik profil **bawah-ke-atas (`-Y -> +Y`)** untuk kulit luar dan **atas-ke-bawah (`+Y -> -Y`)** untuk rongga dalam agar normal selalu menghadap keluar.
@@ -75,7 +78,16 @@ Tarik seluruh koordinat langsung dari `GEOM` / `scene.js` dan seluruh detik tran
    - **Aturan Real Hook Card & Proof Split (`realClips` + opsional `clips.js`):**
      - Jika membuat klip PBR 3D kustom, tulis `projects/<SLUG>/clips.js` (`export function createClips({ THREE, pbr, metadataOnly })`) lalu render ke `projects/<SLUG>/clips/*.mp4` dengan `npm run render-clip -- --project=<SLUG>` sebelum `npm run check`.
      - JANGAN pilih/render shot close-up komponen terisolasi saja untuk hook awal. WAJIB pakai *shot* lebih lebar yang memperlihatkan siluet utuh benda dan konteks nyatanya secara instan (mis. seluruh kotak kabin lift di dalam lorong lengkap dengan pintu + indikator lantai saat diuji jatuh), baru setelah itu masuk ke adegan 3D cutaway.
-     - **Posisi Global Tengah & Orientasi Otomatis Sesuai Topik:** Secara global di `engine/realClips.js`, `layout: "card"` selalu diposisikan di **tengah layar vertikal** (`centerY: true` default) dengan ukuran ~1/2 layar, dan otomatis memilih bentuk **horizontal** (`944×540`, `sideMarginPx: 68`, `topPx: 690`) atau **vertikal** (`670×960`, `sideMarginPx: 205`, `topPx: 480`) sesuai `orientation: "auto" | "horizontal" | "vertical"` dan dimensi media klip. Pilih bentuk klip di `clips.js` menyesuaikan siluet topik episode (vertikal `670×960` untuk mekanisme tinggi seperti lift/pena/katup; horizontal `944×540` untuk subjek melebar seperti roda pesawat/landasan/rem mobil) agar `fit: "cover"` cocok 1:1 tanpa terpotong.
+     - **Posisi Global Tengah & Ukuran Fleksibel Sesuai Topik:** Secara global di `engine/realClips.js`, `layout: "card"` selalu diposisikan di **tengah layar vertikal** (`centerY: true` default) dan otomatis memilih bentuk **horizontal** (`944×540`, `sideMarginPx: 68`, `topPx: 690`) atau **vertikal** yang **fleksibel** mengikuti rasio asli media atau parameter `aspectRatio` (`"auto" | "9:16" | "3:4" | "4:5" | "2:3"`), `maxHeightPx` (default `940`), `maxWidthPx` (default `840`), `widthPx`, `heightPx`, `scale` (`0.5–1.35`), dan `verticalOffsetPx` (untuk mengangkat kartu menjauhi subtitle default `bottomPct: 25`). Pilih bentuk klip di `clips.js` menyesuaikan siluet topik episode (vertikal untuk mekanisme tinggi seperti lift/pena/katup; horizontal untuk subjek melebar seperti roda pesawat/landasan/rem mobil).
+     - **Aturan Kapan Pakai 1 Klip vs 2 Klip (`realClips[]`):**
+       - **Pakai 1 Klip (`hook_*` `layout: "card"` saja)** bila **salah satu** kondisi ini berlaku:
+         1. Mekanisme kompak/genggam yang efek luarnya sudah terlihat penuh di klip hook pembuka (sedangkan *"aha moment"* klimaks murni ada di dalam mekanisme cutaway 3D).
+         2. Siluet mekanisme memanjang vertikal sehingga terasa sempit bila layar dipotong `split_top` (`heightPx: ~740px`, sisa cutaway bawah `~620–680px`).
+         3. Jendela klimaks menerus `< 4.5s` atau berimpitan dengan segmen `peek_in` Asker.
+       - **Pakai 2 Klip (`hook_*` `card` + `proof_*` `split_top`)** **hanya bila SEMUA 3 syarat terpenuhi**:
+         1. Ada **fenomena makro dunia nyata baru** di klimaks yang berbeda skalanya dari cutaway internal (mis. wedge rem menjepit rel baja di lorong lift, atau *heat-soak* pada pesawat parkir hingga ban kempis aman).
+         2. Subjek cutaway 3D tetap terbaca lega di paruh bawah layar (`~620–680px`).
+         3. Tersedia jendela klimaks menerus **`>= 4.5s`** yang bebas dari `peek_in` Asker.
      - Untuk klip CGI/ilustrasi 3D, **JANGAN** beri badge `"REAL INCIDENT"` / `"REAL PROOF"` / `"DROP TEST"` tanpa label ilustrasi — selalu gunakan format **`"ILLUSTRATION · <KONTEKS PROYEK>"`** (mis. `"ILLUSTRATION · ELEVATOR HOISTWAY"`, `"ILLUSTRATION · RAIL BRAKE TEST"`). Boleh gunakan `exitStyle: "tv_off"` untuk transisi CRT keluar yang dramatis.
    - **Koreografi VFX 3D Kinetik & SFX Sinematik Berlapis (Wajib — Hindari Episode Datar):**
      - **VFX 3D Berlapis di `scene.js`:** Jangan biarkan aksi mekanis hanya bergerak polos! Pasangkan setiap fase fisika dengan helper `vfx.*`:
@@ -101,7 +113,7 @@ Tarik seluruh koordinat langsung dari `GEOM` / `scene.js` dan seluruh detik tran
    - Sinkronkan `asker` mode `peek_in` tepat pada rentang waktu baris **`ASKER`** di `timeline.txt` (pastikan tidak ada segmen karakter yang tumpang tindih atau `end <= start`).
    - Hanya gunakan nama pose & mata PNG yang tercantum di [cheatsheet.md](./references/cheatsheet.md).
 4. **Field Terlarang & Sorotan Subtitle:**
-   - **JANGAN** tulis `subtitles`, `duration`, `fps`, `width`, `height`, atau `outline` di `director.json` (otomatis di-merge dari `blueprint.auto.json`). Hindari juga menimpa `subtitlesStyle` kecuali benar-benar perlu partial override kecil seperti `bottomPct`.
+   - **JANGAN** tulis `subtitles`, `duration`, `fps`, `width`, `height`, atau `outline` di `director.json` (otomatis di-merge dari `blueprint.auto.json`). Default global `subtitlesStyle.bottomPct` adalah **`25`**; hanya tulis partial override `subtitlesStyle` di `director.json` bila episode benar-benar butuh penyesuaian kecil.
    - Isi `emphasisWords` dengan 6–14 kata kunci teknis/dramatis dari `timeline.txt` agar tersorot otomatis di subtitle.
    - Isi `gridAuditTimes` (9 titik, gunakan atau sesuaikan dari `SUGGESTED gridAuditTimes` di `timeline.txt` agar mencakup hook, dive-in, cutaway, klimaks mekanis, dan akhir).
 
