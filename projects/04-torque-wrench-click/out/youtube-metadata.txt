@@ -1,0 +1,42 @@
+# STATUS: READY
+# PROJECT: 04-torque-wrench-click
+# NOTE: File ini sudah dipoles manual (# STATUS: READY) sehingga script otomatis tidak akan menimpanya.
+
+=== UPLOAD FILE & CHECK ===
+Video File    : out/04-torque-wrench-click_shorts.mp4 (58.47s @ 1.043x, 1080x1920, -14.4 LUFS)
+Subtitle File : out/04-torque-wrench-click_shorts.srt (opsional — synced 58.47s; burn-in subtitle sudah ada di video)
+Music Credit  : OK — Terverifikasi cocok dengan bgm.mp3 (Zachz Winner, Фрози, Joyful - Boogie)
+
+=== TITLE OPTIONS (<= 60 chars, pilih salah satu) ===
+1. Why a Torque Wrench Clicks (It Doesn't Lock!)
+2. How a Torque Wrench Knows When to Click
+3. Inside a Click-Type Torque Wrench (3D Cutaway)
+
+=== DESCRIPTION (siap copy-paste) ===
+Ever wondered what actually clicks inside a torque wrench? It doesn't lock up—a heavy coil spring holds a steel toggle block against the internal lever until your pull tips it over-center and slaps the hollow wall. Keep pulling after the click and you'll still over-tighten the bolt.
+
+Music:
+Song: Zachz Winner, Фрози, Joyful - Boogie
+Music provided by NoCopyrightSounds
+Free Download/Stream: https://ncs.io/boogie/nv4ghe8
+
+#shorts #engineering #howitworks #mechanicalengineering #torquewrench
+
+=== TAGS (YouTube Studio > Show more > Tags) ===
+torque wrench, how a torque wrench works, click torque wrench, torque wrench click explained, torque wrench cutaway, mechanical engineering, how it works, 3d cutaway animation, engineering explained, over-center toggle, micrometer torque wrench, workshop tools, bolt torque, shorts
+
+=== PINNED COMMENT ===
+Do you always stop the instant a torque wrench clicks—or have you ever kept pulling? What mechanism should we slice open next?
+
+=== SHORTS COVER / THUMBNAIL FRAME ===
+- 0:01.7 (Hook headline: "WHY A TORQUE WRENCH CLICKS" + klip uji torsi)
+- 0:27.4 (Momen cutaway lever menampar hollow wall / click)
+
+=== YOUTUBE STUDIO SETTINGS CHECKLIST ===
+- Audience              : No, it's not made for kids
+- Category              : Science & Technology (atau Education)
+- Video Language        : English (United States)
+- Altered / Synthetic   : No (stylized 3D educational cutaway animation)
+- Playlist              : Masukkan ke playlist seri mekanisme
+- Related Video         : Tautkan episode mekanisme lain bila sudah tayang
+- Safe-Zone Check       : Upload sebagai Unlisted dulu dan cek di HP agar label sisi kanan tidak tertutup tombol UI

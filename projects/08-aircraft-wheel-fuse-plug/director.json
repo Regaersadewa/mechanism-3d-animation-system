@@ -1,0 +1,958 @@
+{
+  "hookBeat": {
+    "enabled": true,
+    "start": 0.0,
+    "end": 3.65,
+    "headline": "A WHEEL PLUG BUILT TO MELT",
+    "accentWords": [
+      "PLUG",
+      "MELT"
+    ],
+    "mode": "in_media_res_failure",
+    "rewindToSec": null,
+    "scaleHint": null
+  },
+  "hookSfx": {
+    "enabled": true,
+    "time": 0.0,
+    "type": "brake_roar",
+    "durationSec": 2.1,
+    "pan": 0.0,
+    "gain": 0.72,
+    "file": null
+  },
+  "audioTheme": "blueprint_pulse",
+  "bgm": {
+    "mode": "auto",
+    "sfxGain": 1.0,
+    "sfxVoDuckDb": -7.5
+  },
+  "audioStates": [
+    {
+      "start": 0.0,
+      "end": 6.8,
+      "state": "fault"
+    },
+    {
+      "start": 6.8,
+      "end": 41.95,
+      "state": "neutral"
+    },
+    {
+      "start": 41.95,
+      "end": 60.46,
+      "state": "solved"
+    }
+  ],
+  "silenceDrops": [
+    {
+      "start": 40.42,
+      "end": 40.92,
+      "floorDb": -38
+    }
+  ],
+  "ending": {
+    "mode": "seamless_loop",
+    "loopMatchPose": true,
+    "loopPhaseCycles": 6,
+    "loopCloseStartSec": 58.65,
+    "loopTailFoldSec": 0.08
+  },
+  "postProcess": {
+    "speedPreset": "shorts"
+  },
+  "theme": "outdoor_sage",
+  "staging": {
+    "enabled": true,
+    "preset": "workshop_bench",
+    "props": true
+  },
+  "background": {
+    "style": "diagonal_stripes",
+    "patternOpacity": 0.18,
+    "patternScale": 58,
+    "spotStrength": 0.14,
+    "vignette": 0.16,
+    "grain": 0.018,
+    "parallax": 0.12,
+    "frame": true
+  },
+  "subtitlesStyle": {
+    "bottomPct": 29
+  },
+  "palette": {
+    "materials": {
+      "frameAlloy": "#C7CDD5",
+      "darkSteel": "#4C535F",
+      "machinedSteel": "#8E97A4",
+      "brassHardware": "#CCA95C"
+    }
+  },
+  "systems": {
+    "energy": "Carbon Brake Heat",
+    "transmission": "Forged Aluminum Rim",
+    "control": "Pressurized Nitrogen",
+    "accent": "Thermal Fuse Core"
+  },
+  "masterClock": [
+    {
+      "t": 0.0,
+      "speed": 1.0
+    },
+    {
+      "t": 9.3,
+      "speed": 0.85
+    },
+    {
+      "t": 35.8,
+      "speed": 0.55
+    },
+    {
+      "t": 42.0,
+      "speed": 0.9
+    },
+    {
+      "t": 60.46,
+      "speed": 1.0
+    }
+  ],
+  "cameraKeys": [
+    {
+      "t": 0.0,
+      "pos": [0.0, 2.95, 18.8],
+      "target": [0.0, 2.65, 0.0],
+      "vScale": 2.05,
+      "ease": "smooth"
+    },
+    {
+      "t": 3.7,
+      "pos": [0.35, 3.0, 18.6],
+      "target": [0.0, 2.62, 0.0],
+      "vScale": 2.05,
+      "ease": "smooth"
+    },
+    {
+      "t": 6.85,
+      "pos": [1.55, 3.1, 16.8],
+      "target": [0.0, 2.75, 0.0],
+      "vScale": 2.02,
+      "ease": "punch_in"
+    },
+    {
+      "t": 9.45,
+      "pos": [2.25, 3.15, 15.8],
+      "target": [0.0, 2.82, 0.0],
+      "vScale": 2.02,
+      "ease": "smooth"
+    },
+    {
+      "t": 15.2,
+      "pos": [1.95, 2.98, 14.8],
+      "target": [-0.08, 2.82, 0.0],
+      "vScale": 2.0,
+      "ease": "punch_in"
+    },
+    {
+      "t": 18.2,
+      "pos": [1.15, 3.12, 15.6],
+      "target": [0.15, 2.88, 0.0],
+      "vScale": 2.02,
+      "ease": "smooth"
+    },
+    {
+      "t": 21.3,
+      "pos": [0.85, 3.15, 16.2],
+      "target": [0.18, 2.88, 0.0],
+      "vScale": 2.02,
+      "ease": "punch_out"
+    },
+    {
+      "t": 27.1,
+      "pos": [1.55, 3.2, 16.8],
+      "target": [-0.1, 2.92, 0.0],
+      "vScale": 2.02,
+      "ease": "punch_in"
+    },
+    {
+      "t": 35.95,
+      "pos": [1.55, 4.15, 8.6],
+      "target": [0.42, 3.85, 0.08],
+      "vScale": 1.98,
+      "ease": "punch_in"
+    },
+    {
+      "t": 40.92,
+      "pos": [1.32, 4.08, 7.6],
+      "target": [0.46, 3.88, 0.1],
+      "vScale": 1.95,
+      "ease": "snap"
+    },
+    {
+      "t": 42.35,
+      "pos": [1.35, 3.55, 13.8],
+      "target": [0.12, 2.85, 0.0],
+      "vScale": 2.02,
+      "ease": "punch_out"
+    },
+    {
+      "t": 45.8,
+      "pos": [0.85, 3.05, 16.4],
+      "target": [0.0, 2.68, 0.0],
+      "vScale": 2.05,
+      "ease": "smooth"
+    },
+    {
+      "t": 49.9,
+      "pos": [1.2, 5.65, 18.4],
+      "target": [0.0, 5.4, 0.0],
+      "vScale": 2.05,
+      "ease": "punch_out"
+    },
+    {
+      "t": 55.6,
+      "pos": [0.45, 3.05, 17.8],
+      "target": [0.0, 2.68, 0.0],
+      "vScale": 2.05,
+      "ease": "smooth"
+    },
+    {
+      "t": 58.65,
+      "pos": [0.0, 2.95, 18.8],
+      "target": [0.0, 2.65, 0.0],
+      "vScale": 2.05,
+      "ease": "smooth"
+    },
+    {
+      "t": 60.46,
+      "pos": [0.0, 2.95, 18.8],
+      "target": [0.0, 2.65, 0.0],
+      "vScale": 2.05
+    }
+  ],
+  "cameraShakes": [
+    {
+      "t": 0.0,
+      "duration": 0.42,
+      "intensity": 0.085,
+      "freq": 38
+    },
+    {
+      "t": 2.84,
+      "duration": 0.26,
+      "intensity": 0.07,
+      "freq": 44
+    },
+    {
+      "t": 10.25,
+      "duration": 0.36,
+      "intensity": 0.075,
+      "freq": 36
+    },
+    {
+      "t": 12.6,
+      "duration": 0.55,
+      "intensity": 0.045,
+      "freq": 32
+    },
+    {
+      "t": 30.5,
+      "duration": 0.45,
+      "intensity": 0.038,
+      "freq": 46
+    },
+    {
+      "t": 40.92,
+      "duration": 0.24,
+      "intensity": 0.068,
+      "freq": 44
+    },
+    {
+      "t": 42.0,
+      "duration": 0.42,
+      "intensity": 0.11,
+      "freq": 42
+    },
+    {
+      "t": 53.0,
+      "duration": 0.28,
+      "intensity": 0.065,
+      "freq": 40
+    }
+  ],
+  "sectionCuts": [
+    {
+      "start": 8.9,
+      "end": 58.6,
+      "rampSec": 0.58,
+      "mode": "plane",
+      "normal": [0, 0, 1],
+      "offsetOpen": 0.08,
+      "offsetClosed": 1.18
+    }
+  ],
+  "dyeEvents": [
+    {
+      "system": "energy",
+      "origin": [0.0, 2.86, 0.0],
+      "start": 10.1,
+      "duration": 1.2,
+      "maxRadius": 5.5,
+      "end": 58.6
+    },
+    {
+      "system": "control",
+      "origin": [1.92, 2.86, 0.0],
+      "start": 21.05,
+      "duration": 1.2,
+      "maxRadius": 6.5,
+      "end": 58.6
+    },
+    {
+      "system": "transmission",
+      "origin": [-1.45, 2.86, 0.0],
+      "start": 27.1,
+      "duration": 1.1,
+      "maxRadius": 6.0,
+      "end": 58.6
+    },
+    {
+      "system": "accent",
+      "origin": [0.63, 4.15, 0.14],
+      "start": 36.15,
+      "duration": 1.0,
+      "maxRadius": 5.0,
+      "end": 58.6
+    }
+  ],
+  "explodeLayers": [],
+  "focusModes": [
+    {
+      "start": 36.2,
+      "end": 45.2,
+      "rampSec": 0.35,
+      "keepSystems": [
+        "accent",
+        "control",
+        "energy"
+      ]
+    }
+  ],
+  "characters": {
+    "askerId": "asker_male2",
+    "leo": [
+      {
+        "start": 0.0,
+        "end": 3.68,
+        "mode": "normal",
+        "anchor": "floor_left",
+        "attach": "static_perch",
+        "pose": "explaining",
+        "eye": "neutral",
+        "facing": "right",
+        "worldHeight": 1.72
+      },
+      {
+        "start": 3.68,
+        "end": 6.84,
+        "mode": "normal",
+        "anchor": "floor_left",
+        "attach": "static_perch",
+        "pose": "thinking",
+        "eye": "neutral",
+        "facing": "right",
+        "worldHeight": 1.72
+      },
+      {
+        "start": 6.84,
+        "end": 8.9,
+        "mode": "normal",
+        "anchor": "floor_left",
+        "attach": "static_perch",
+        "pose": "pointing",
+        "eye": "wide",
+        "facing": "right",
+        "worldHeight": 1.72
+      },
+      {
+        "start": 8.9,
+        "end": 9.48,
+        "mode": "dive_in",
+        "fromAnchor": "floor_left",
+        "toAnchor": "cutaway_rim",
+        "pose": "hop",
+        "eye": "wide",
+        "facing": "right",
+        "hopArcHeight": 1.1,
+        "fromWorldHeight": 1.72,
+        "toScreenHeightPct": 0.18
+      },
+      {
+        "start": 9.48,
+        "end": 17.5,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "dynamic_ride",
+        "pose": "explaining",
+        "eye": "neutral",
+        "facing": "right",
+        "screenHeightPct": 0.18
+      },
+      {
+        "start": 17.5,
+        "end": 25.85,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "dynamic_ride",
+        "pose": "pointing",
+        "eye": "wide",
+        "facing": "right",
+        "screenHeightPct": 0.18
+      },
+      {
+        "start": 25.85,
+        "end": 35.8,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "dynamic_ride",
+        "pose": "thinking",
+        "eye": "squint",
+        "facing": "right",
+        "screenHeightPct": 0.18
+      },
+      {
+        "start": 35.8,
+        "end": 40.9,
+        "mode": "miniature",
+        "anchor": "cutaway_plug_perch",
+        "attach": "dynamic_ride",
+        "pose": "pointing",
+        "eye": "wide",
+        "facing": "right",
+        "screenHeightPct": 0.17,
+        "hopFromPrevSec": 0.35,
+        "hopArcHeight": 0.35
+      },
+      {
+        "start": 40.9,
+        "end": 45.8,
+        "mode": "miniature",
+        "anchor": "cutaway_plug_perch",
+        "attach": "dynamic_ride",
+        "pose": "nerdy_hype",
+        "eye": "wide",
+        "facing": "right",
+        "screenHeightPct": 0.17
+      },
+      {
+        "start": 45.8,
+        "end": 48.6,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "dynamic_ride",
+        "pose": "idle",
+        "eye": "neutral",
+        "facing": "right",
+        "screenHeightPct": 0.18,
+        "hopFromPrevSec": 0.35,
+        "hopArcHeight": 0.35
+      },
+      {
+        "start": 48.6,
+        "end": 50.0,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "dynamic_ride",
+        "pose": "panic",
+        "eye": "wide",
+        "facing": "right",
+        "screenHeightPct": 0.18
+      },
+      {
+        "start": 50.0,
+        "end": 55.65,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "dynamic_ride",
+        "pose": "explaining",
+        "eye": "neutral",
+        "facing": "right",
+        "screenHeightPct": 0.18
+      },
+      {
+        "start": 55.65,
+        "end": 58.65,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "dynamic_ride",
+        "pose": "thinking",
+        "eye": "neutral",
+        "facing": "right",
+        "screenHeightPct": 0.18
+      },
+      {
+        "start": 58.65,
+        "end": 60.46,
+        "mode": "normal",
+        "anchor": "floor_left",
+        "attach": "static_perch",
+        "pose": "nerdy_hype",
+        "eye": "wide",
+        "facing": "right",
+        "worldHeight": 1.72
+      }
+    ],
+    "asker": [
+      {
+        "start": 0.0,
+        "end": 3.66,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "idle",
+        "facing": "left",
+        "worldHeight": 1.68
+      },
+      {
+        "start": 3.66,
+        "end": 5.2,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "surprised",
+        "facing": "left",
+        "worldHeight": 1.68
+      },
+      {
+        "start": 5.2,
+        "end": 6.8,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "skeptical",
+        "facing": "left",
+        "worldHeight": 1.68
+      },
+      {
+        "start": 15.48,
+        "end": 17.45,
+        "mode": "peek_in",
+        "corner": "top_right",
+        "pose": "skeptical"
+      },
+      {
+        "start": 25.84,
+        "end": 27.1,
+        "mode": "peek_in",
+        "corner": "top_right",
+        "pose": "confused"
+      },
+      {
+        "start": 34.0,
+        "end": 35.85,
+        "mode": "peek_in",
+        "corner": "top_right",
+        "pose": "surprised"
+      },
+      {
+        "start": 45.95,
+        "end": 48.45,
+        "mode": "peek_in",
+        "corner": "top_right",
+        "pose": "aha"
+      },
+      {
+        "start": 55.62,
+        "end": 58.65,
+        "mode": "peek_in",
+        "corner": "top_right",
+        "pose": "aha"
+      },
+      {
+        "start": 58.65,
+        "end": 60.46,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "aha",
+        "facing": "left",
+        "worldHeight": 1.68
+      }
+    ]
+  },
+  "figHeaders": [
+    {
+      "start": 9.5,
+      "end": 49.6,
+      "text": "FIG. 1 · AIRCRAFT WHEEL & THERMAL FUSE PLUG CUTAWAY"
+    },
+    {
+      "start": 55.7,
+      "end": 58.6,
+      "text": "FIG. 2 · CONTROLLED DEFLATION · ZERO WHEEL RUPTURE"
+    }
+  ],
+  "topCards": [
+    {
+      "start": 3.75,
+      "end": 6.75,
+      "variant": "question",
+      "icon": "question",
+      "eyebrow": "AVIATION SAFETY",
+      "title": "WHY BUILD A WHEEL PLUG TO MELT?",
+      "system": "accent"
+    },
+    {
+      "start": 6.95,
+      "end": 9.1,
+      "variant": "fact",
+      "icon": "pressure",
+      "eyebrow": "REJECTED TAKEOFF",
+      "title": "950°C CARBON BRAKE HEAT",
+      "pills": [
+        "200 MPH STOP",
+        "EXTREME HEAT SOAK"
+      ],
+      "system": "energy"
+    }
+  ],
+  "realClips": [
+    {
+      "id": "hook-rto-brake",
+      "layout": "card",
+      "orientation": "auto",
+      "file": "clips/hook_rto_brake.mp4",
+      "start": 0.0,
+      "end": 3.65,
+      "clipStart": 0.0,
+      "playbackRate": 1.0,
+      "loop": false,
+      "enterSec": 0.0,
+      "exitSec": 0.46,
+      "exitStyle": "tv_off",
+      "fit": "cover",
+      "objectPosition": "50% 50%",
+      "centerY": true,
+      "borderWidth": 4,
+      "badge": "ILLUSTRATION · REJECTED TAKEOFF TEST",
+      "caption": "BRAKE STACK OVERHEAT · FUSE PLUG",
+      "tone": "fault",
+      "showTimecode": true
+    },
+    {
+      "id": "proof-thermal-soak",
+      "layout": "split_top",
+      "file": "clips/proof_thermal_soak.mp4",
+      "start": 49.9,
+      "end": 55.55,
+      "clipStart": 0.0,
+      "playbackRate": 1.0,
+      "loop": false,
+      "enterSec": 0.32,
+      "exitSec": 0.46,
+      "exitStyle": "tv_off",
+      "fit": "cover",
+      "objectPosition": "50% 50%",
+      "heightPx": 740,
+      "borderWidth": 5,
+      "badge": "ILLUSTRATION · PARKED HEAT-SOAK TEST",
+      "caption": "HEAT KEEPS SOAKING AFTER WHEELS STOP",
+      "seamLabel": "3D CUTAWAY SYNC ↓",
+      "tone": "solved",
+      "showTimecode": true
+    }
+  ],
+  "labels": [
+    {
+      "id": "carbon-brakes",
+      "anchor": "carbon_brakes",
+      "title": "CARBON BRAKE STACK",
+      "line": "Turns high-speed kinetic energy into 950°C heat",
+      "system": "energy",
+      "start": 10.2,
+      "dimAt": 14.5,
+      "end": 16.8,
+      "pinPos": [0.58, 0.25]
+    },
+    {
+      "id": "nitrogen-chamber",
+      "anchor": "nitrogen_chamber",
+      "title": "NITROGEN CHAMBER",
+      "line": "Fixed volume traps expanding gas — pressure spikes",
+      "system": "control",
+      "start": 21.2,
+      "dimAt": 25.0,
+      "end": 26.8,
+      "pinPos": [0.6, 0.24]
+    },
+    {
+      "id": "aluminum-rim",
+      "anchor": "aluminum_rim",
+      "title": "FORGED ALUMINUM RIM",
+      "line": "Loses yield strength rapidly as heat soaks outward",
+      "system": "transmission",
+      "start": 27.4,
+      "dimAt": 32.8,
+      "end": 34.2,
+      "pinPos": [0.22, 0.24]
+    },
+    {
+      "id": "fuse-plug",
+      "anchor": "fuse_plug",
+      "title": "THERMAL FUSE PLUG",
+      "line": "Soft eutectic alloy core melts right at 177°C",
+      "system": "accent",
+      "start": 36.3,
+      "dimAt": 40.5,
+      "end": 41.8,
+      "pinPos": [0.58, 0.24]
+    },
+    {
+      "id": "controlled-vent",
+      "anchor": "vent_plume",
+      "title": "CONTROLLED VENT",
+      "line": "Nitrogen shoves molten core out — zero explosion",
+      "system": "control",
+      "start": 42.2,
+      "dimAt": 45.2,
+      "end": 48.2,
+      "pinPos": [0.58, 0.27]
+    }
+  ],
+  "comparisons": [
+    {
+      "start": 30.2,
+      "end": 33.85,
+      "value": "380 PSI",
+      "note": "VS SOFTENING ALUMINUM",
+      "align": "right",
+      "topPct": 8.0,
+      "fontSizePx": 98
+    },
+    {
+      "start": 41.0,
+      "end": 44.8,
+      "value": "177°C",
+      "note": "EUTECTIC CORE MELT POINT",
+      "align": "right",
+      "topPct": 8.0,
+      "fontSizePx": 102
+    }
+  ],
+  "gauges": [
+    {
+      "id": "brake-temp-dial",
+      "type": "dial",
+      "metricKey": "brakeTempC",
+      "label": "BRAKE TEMP",
+      "unit": "°C",
+      "min": 0,
+      "max": 1000,
+      "start": 9.55,
+      "end": 19.8,
+      "corner": "top_left",
+      "system": "energy",
+      "decimals": 0
+    },
+    {
+      "id": "tire-psi-bar",
+      "type": "bar",
+      "metricKey": "tirePsi",
+      "label": "TIRE PRESSURE",
+      "unit": " PSI",
+      "min": 0,
+      "max": 400,
+      "start": 20.4,
+      "end": 49.6,
+      "corner": "top_left",
+      "system": "control",
+      "decimals": 0
+    }
+  ],
+  "titleBlock": {
+    "title": "AIRCRAFT WHEEL FUSE PLUG",
+    "subtitle": "THERMAL OVERPRESSURE RELIEF",
+    "rows": []
+  },
+  "emphasisWords": [
+    "melt",
+    "brakes",
+    "cook",
+    "heat",
+    "nitrogen",
+    "pressure",
+    "aluminum",
+    "weaker",
+    "soft",
+    "melts",
+    "shoves",
+    "flat",
+    "soaking"
+  ],
+  "sfx": [
+    {
+      "t": 0.16,
+      "type": "heavy_clunk",
+      "durationSec": 0.44,
+      "pan": 0.0,
+      "gain": 0.78
+    },
+    {
+      "t": 1.35,
+      "type": "heat_sizzle",
+      "durationSec": 1.35,
+      "pan": 0.0,
+      "gain": 0.48
+    },
+    {
+      "t": 2.82,
+      "type": "nitrogen_blast",
+      "durationSec": 0.95,
+      "pan": 0.16,
+      "gain": 0.76
+    },
+    {
+      "t": 8.9,
+      "type": "cut_swish",
+      "durationSec": 0.46,
+      "pan": 0.0,
+      "gain": 0.8
+    },
+    {
+      "t": 9.04,
+      "type": "pop_shrink",
+      "durationSec": 0.34,
+      "pan": -0.22,
+      "gain": 0.82
+    },
+    {
+      "t": 9.65,
+      "type": "brake_roar",
+      "durationSec": 4.2,
+      "pan": 0.0,
+      "gain": 0.62
+    },
+    {
+      "t": 10.25,
+      "type": "heavy_clunk",
+      "durationSec": 0.46,
+      "pan": 0.0,
+      "gain": 0.78
+    },
+    {
+      "t": 14.55,
+      "type": "heavy_clunk",
+      "durationSec": 0.48,
+      "pan": 0.0,
+      "gain": 0.72
+    },
+    {
+      "t": 17.65,
+      "type": "heat_sizzle",
+      "durationSec": 2.6,
+      "pan": 0.0,
+      "gain": 0.48
+    },
+    {
+      "t": 22.2,
+      "type": "pressure_creak",
+      "durationSec": 2.1,
+      "pan": 0.14,
+      "gain": 0.52
+    },
+    {
+      "t": 25.1,
+      "type": "alarm_beep",
+      "durationSec": 0.42,
+      "pan": 0.15,
+      "gain": 0.6
+    },
+    {
+      "t": 29.4,
+      "type": "pressure_creak",
+      "durationSec": 2.4,
+      "pan": -0.14,
+      "gain": 0.56
+    },
+    {
+      "t": 33.0,
+      "type": "alarm_beep",
+      "durationSec": 0.44,
+      "pan": 0.15,
+      "gain": 0.64
+    },
+    {
+      "t": 36.35,
+      "type": "heat_sizzle",
+      "durationSec": 2.9,
+      "pan": 0.12,
+      "gain": 0.46
+    },
+    {
+      "t": 40.92,
+      "type": "spring_twang",
+      "durationSec": 0.44,
+      "pan": 0.12,
+      "gain": 0.84
+    },
+    {
+      "t": 41.02,
+      "type": "heat_sizzle",
+      "durationSec": 0.85,
+      "pan": 0.12,
+      "gain": 0.52
+    },
+    {
+      "t": 41.98,
+      "type": "nitrogen_blast",
+      "durationSec": 3.1,
+      "pan": 0.15,
+      "gain": 0.84
+    },
+    {
+      "t": 42.02,
+      "type": "heavy_clunk",
+      "durationSec": 0.48,
+      "pan": 0.12,
+      "gain": 0.82
+    },
+    {
+      "t": 48.66,
+      "type": "alarm_beep",
+      "durationSec": 0.42,
+      "pan": -0.1,
+      "gain": 0.62
+    },
+    {
+      "t": 50.25,
+      "type": "heat_sizzle",
+      "durationSec": 2.5,
+      "pan": 0.0,
+      "gain": 0.46
+    },
+    {
+      "t": 52.95,
+      "type": "nitrogen_blast",
+      "durationSec": 1.95,
+      "pan": 0.14,
+      "gain": 0.68
+    },
+    {
+      "t": 58.72,
+      "type": "solved_chime",
+      "durationSec": 0.85,
+      "pan": 0.0,
+      "gain": 0.84
+    }
+  ],
+  "gridAuditTimes": [
+    1.8,
+    5.0,
+    9.2,
+    13.6,
+    23.4,
+    31.6,
+    38.8,
+    42.4,
+    52.8
+  ]
+}

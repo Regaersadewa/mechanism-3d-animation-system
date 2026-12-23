@@ -258,11 +258,15 @@ async function init() {
     let curPreviewT = 0;
     layoutLetterbox();
 
-    const blueprint = await fetchJsonSafe(`/projects/${project}/blueprint.json`);
+    const blueprint =
+        (await fetchJsonSafe(`/projects/${project}/.build/blueprint.json`)) ||
+        (await fetchJsonSafe(`/projects/${project}/blueprint.json`));
     if (!blueprint) {
         throw new Error(`Missing blueprint.json for project: ${project}`);
     }
-    const voEnvelope = await fetchJsonSafe(`/projects/${project}/vo_envelope.json`);
+    const voEnvelope =
+        (await fetchJsonSafe(`/projects/${project}/.build/vo_envelope.json`)) ||
+        (await fetchJsonSafe(`/projects/${project}/vo_envelope.json`));
     const sceneModule = await import(`/projects/${project}/scene.js?v=${Date.now()}`);
 
     const duration = blueprint.duration || 10.0;
@@ -316,6 +320,21 @@ async function init() {
         theme,
         gears,
         vfx,
+        math: {
+            clamp,
+            lerp: (a, b, u) => a + (b - a) * u,
+            smoothstep
+        },
+        addMesh(parent, geom, pair, pos = null, rot = null, name = '') {
+            const mat = pair && pair.mat ? pair.mat : pair;
+            const m = new THREE.Mesh(geom, mat);
+            if (pair && pair.ndMat) m.userData.ndMat = pair.ndMat;
+            if (pos) m.position.set(pos[0], pos[1], pos[2]);
+            if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+            if (name) m.name = name;
+            if (parent) parent.add(m);
+            return m;
+        },
         createCelMaterial: createProjectCelMaterial
     };
 
@@ -570,6 +589,8 @@ async function init() {
         const btnPlay = document.getElementById('btn-play');
         const btnRestart = document.getElementById('btn-restart');
         const btnMark = document.getElementById('btn-mark');
+        const btnSafeZone = document.getElementById('btn-safe-zone');
+        const stageEl = document.getElementById('stage');
         const selSpeed = document.getElementById('dev-speed-preset');
         const btnSavePreset = document.getElementById('btn-save-preset');
         const scrub = document.getElementById('dev-scrub');
@@ -623,7 +644,11 @@ async function init() {
         audioEl.webkitPreservesPitch = true;
         audioEl.playbackRate = playbackSpeed;
         let hasAudio = false;
-        for (const candidate of [`/projects/${project}/out/master.wav`, `/projects/${project}/audio.wav`]) {
+        for (const candidate of [
+            `/projects/${project}/out/master.wav`,
+            `/projects/${project}/input/audio.wav`,
+            `/projects/${project}/audio.wav`
+        ]) {
             try {
                 const head = await fetch(candidate, { method: 'HEAD' });
                 if (head.ok) {
@@ -712,6 +737,14 @@ async function init() {
             renderAtTime(0);
             updateStatus(0);
         });
+        function toggleSafeZone() {
+            if (!stageEl) return;
+            const on = stageEl.classList.toggle('show-safe-zone');
+            if (btnSafeZone) btnSafeZone.classList.toggle('active', on);
+        }
+        if (btnSafeZone) {
+            btnSafeZone.addEventListener('click', toggleSafeZone);
+        }
         btnMark.addEventListener('click', () => {
             console.log(`[MARK] t=${curT.toFixed(3)}s | Leo=${(cutoutRig.getLeoScreenHeightPct() * 100).toFixed(1)}%H`);
         });
@@ -725,6 +758,8 @@ async function init() {
             if (e.code === 'Space' && document.activeElement !== selSpeed) {
                 e.preventDefault();
                 setPlaying(!playing);
+            } else if ((e.key === 's' || e.key === 'S') && document.activeElement !== selSpeed) {
+                toggleSafeZone();
             } else if (e.key === 'm' || e.key === 'M') {
                 console.log(`[MARK] t=${curT.toFixed(3)}s | Leo=${(cutoutRig.getLeoScreenHeightPct() * 100).toFixed(1)}%H`);
             }

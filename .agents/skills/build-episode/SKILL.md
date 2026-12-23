@@ -14,11 +14,30 @@ Gunakan prosedur ini untuk membangun episode baru atau membangun ulang episode d
 1. Tentukan `<SLUG>` proyek:
    - Jika pengguna memberi slug atau prefix (mis. `02` atau `02-gas-pump-nozzle`), jalankan `npm run use <SLUG>` untuk mengunci `.active-project` dan memastikan status `prep=OK`.
    - Jika pengguna menyebut *"episode aktif"*, baca `.active-project`.
-   - Jika `timeline.txt` belum ada, hentikan dan beri tahu pengguna untuk menjalankan `npm run prep` terlebih dahulu.
-2. **Baca HANYA 3 file ini terlebih dahulu** (JANGAN baca `blueprint.auto.json` dan JANGAN baca `engine/`):
-   - `projects/<SLUG>/timeline.txt` — sumber tunggal `LOCKED_VIDEO_DURATION`, dialog + timestamp, jeda (`DETECTED PAUSES`), dan `SUGGESTED gridAuditTimes`.
+   - Jika `.build/timeline.txt` belum ada, hentikan dan beri tahu pengguna untuk menjalankan `npm run prep` terlebih dahulu.
+2. **Baca HANYA 3 file ini terlebih dahulu** (JANGAN baca `.build/blueprint.auto.json` dan JANGAN baca `engine/`):
+   - `projects/<SLUG>/.build/timeline.txt` — sumber tunggal `LOCKED_VIDEO_DURATION`, dialog + timestamp, jeda (`DETECTED PAUSES`), dan `SUGGESTED gridAuditTimes`.
    - `DIRECTOR_SCHEMA.json` — referensi struktur lengkap field `director.json`.
    - [cheatsheet.md](./references/cheatsheet.md) — katalog valid pose/eye PNG, `theme`, `background.style`, `audioTheme`, `sfx`, `cameraKeys.ease`, serta signature `createCelMaterial`, `gears.js`, dan `vfx.js`.
+3. Cek singkat isi folder `projects/<SLUG>/input/` dan `projects/<SLUG>/clips/` (hanya daftar nama file) untuk mengetahui apakah `bgm.*`, `sfx.wav`, atau `clips/*` sudah tersedia.
+
+## Tahap 0.5 — Reminder Pilihan Detail Episode di Room Chat (Wajib Jika Belum Diisi)
+
+Sebelum mulai menulis `scene.js`, `clips.js`, atau `director.json`, periksa apakah permintaan pengguna sudah menyertakan detail arahan kreatif (minimal tema/nuansa visual atau instruksi *"bebas/auto/pakai rekomendasi"*):
+
+- **JIKA pengguna belum memasukkan detail** (mis. hanya mengetik *"Bangun episode 09"*, *"Kerjakan 09-..."*, atau *"Inisiasi episode aktif"*) dan ini adalah pembangunan/pembangunan ulang episode baru:
+  - **HENTIKAN proses pembuatan file terlebih dahulu** dan kirim **reminder ringkas di room chat** (gunakan `ask_question` atau daftar pilihan bernomor yang mudah dibalas) berisi **rekomendasi otomatis sesuai topik `timeline.txt`** beserta opsi yang bisa dipilih pengguna:
+    1. **Tema Visual & Background (`theme` + `background.style`):** cantumkan 1 rekomendasi terbaik untuk topik episode + daftar preset valid (`editorial_cream`, `drafting_paper`, `blueprint_dark`, `workshop_slate`, `ceramic_studio`, `outdoor_sage`).
+    2. **Staging 3D Latar (`staging.preset`):** `auto` *(rekomendasi)*, preset spesifik (`gas_station`, `workshop_bench`, `drafting_desk`, `blueprint_rig`, `ceramic_plumbing`, `outdoor_cargo`), atau `none`.
+    3. **Karakter Asker (`characters.askerId`):** *(tampilkan jika `timeline.txt` memuat baris `ASKER`)* `asker_base` *(default)*, `asker_female`, atau `asker_male2` (opsional `askerHueDeg`).
+    4. **Klip Hook Pembuka (`realClips` / `clips.js`):** pakai klip ilustrasi PBR 3D (`clips.js`), pakai footage yang sudah/akan ditaruh di `projects/<SLUG>/clips/`, atau langsung 3D cutaway tanpa `realClips`.
+    5. **Audio/BGM & Tempo (`audioTheme`, `bgm`, `postProcess.speedPreset`):** sebutkan apakah `bgm.*` / `sfx.wav` sudah terdeteksi di folder proyek, rekomendasikan `audioTheme` (bila belum ada BGM kustom), serta `speedPreset` (`shorts` bila durasi `timeline.txt` > 59s, atau `snappy` / `reels` / `none`).
+    6. **Catatan Tambahan (opsional):** mis. komponen yang ingin ditonjolkan, nuansa warna, atau cukup balas *"lanjut pakai semua rekomendasi"*.
+  - Tunggu balasan/konfirmasi pengguna di room chat sebelum lanjut ke Tahap 1.
+- **LEWATI Tahap 0.5** jika:
+  - Pengguna sudah menyebutkan detail tema/preferensinya di prompt awal, **atau**
+  - Pengguna secara eksplisit meminta langsung jalan / bebas pilih (*"langsung bangun"*, *"auto saja"*, *"pilihkan yang cocok"*), **atau**
+  - Permintaan hanya berupa revisi/perbaikan spesifik pada episode yang `scene.js` & `director.json`-nya sudah ada.
 
 ---
 
@@ -97,7 +116,8 @@ npm run check -- <SLUG>
 ```
 
 - Jika `validate` melaporkan `[FAIL]`, perbaiki segera penyebabnya dan ulangi hingga **`RESULT: PASS`** dan `projects/<SLUG>/out/contact-sheet.png` berhasil tercetak.
-- Periksa juga setiap `[WARN]` (mis. `offsetOpen` di luar Box3, `metrics.live` kosong, `screenHeightPct` di luar rentang, atau timestamp melebihi durasi) dan bereskan bila relevan.
+- Periksa juga setiap `[WARN]` (mis. `offsetOpen` di luar Box3, `metrics.live` kosong, `screenHeightPct` di luar rentang, mismatch `input/song-credit.txt` vs metadata `bgm.*`, atau timestamp melebihi durasi) dan bereskan bila relevan.
+- **Metadata YouTube Studio:** `projects/<SLUG>/out/youtube-metadata.txt` dibuat otomatis saat `init-batch` / `prep`. Setelah `director.json` selesai ditulis (atau setelah render/speedup), perbarui draft dengan `npm run yt-meta -- <SLUG>` lalu ubah `# STATUS: AUTO-DRAFT` menjadi `# STATUS: READY` setelah dipoles manual agar tidak tertimpa otomatis.
 
 ---
 

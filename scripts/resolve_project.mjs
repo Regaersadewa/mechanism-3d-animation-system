@@ -114,11 +114,76 @@ export function resolveProject(args = process.argv.slice(2)) {
   return projs[0] || '00-sandbox-test';
 }
 
+function pickExisting(preferred, fallback) {
+  if (fs.existsSync(preferred)) return preferred;
+  if (fallback && fs.existsSync(fallback)) return fallback;
+  return preferred;
+}
+
+export function getProjectPaths(slugOrDir) {
+  const dir =
+    slugOrDir && (path.isAbsolute(slugOrDir) || /[\\/]/.test(String(slugOrDir))) && fs.existsSync(slugOrDir)
+      ? path.resolve(slugOrDir)
+      : path.join(PROJECTS_DIR, String(slugOrDir));
+
+  const inputDir = path.join(dir, 'input');
+  const buildDir = path.join(dir, '.build');
+  const clipsDir = path.join(dir, 'clips');
+  const outDir = path.join(dir, 'out');
+  const stemsDir = path.join(outDir, 'stems');
+
+  const findSongCredit = () => {
+    const candidates = [
+      path.join(inputDir, 'song-credit.txt'),
+      path.join(inputDir, 'song_credit.txt'),
+      path.join(dir, 'song-credit.txt'),
+      path.join(dir, 'song_credit.txt')
+    ];
+    return candidates.find((p) => fs.existsSync(p)) || null;
+  };
+
+  return {
+    dir,
+    inputDir,
+    buildDir,
+    clipsDir,
+    outDir,
+    stemsDir,
+    inputSearchDirs: [inputDir, dir],
+
+    // Root code & director files
+    scene: path.join(dir, 'scene.js'),
+    director: path.join(dir, 'director.json'),
+    clipsJs: path.join(dir, 'clips.js'),
+
+    // Canonical Option A write paths
+    scriptWrite: path.join(inputDir, 'script.txt'),
+    songCreditWrite: path.join(inputDir, 'song-credit.txt'),
+    blueprintAutoWrite: path.join(buildDir, 'blueprint.auto.json'),
+    blueprintWrite: path.join(buildDir, 'blueprint.json'),
+    timestampsWrite: path.join(buildDir, 'timestamps.json'),
+    voEnvelopeWrite: path.join(buildDir, 'vo_envelope.json'),
+    timelineWrite: path.join(buildDir, 'timeline.txt'),
+    youtubeMetaWrite: path.join(outDir, 'youtube-metadata.txt'),
+
+    // Resolved read paths (Option A preferred, legacy root fallback)
+    script: pickExisting(path.join(inputDir, 'script.txt'), path.join(dir, 'script.txt')),
+    blueprintAuto: pickExisting(path.join(buildDir, 'blueprint.auto.json'), path.join(dir, 'blueprint.auto.json')),
+    blueprint: pickExisting(path.join(buildDir, 'blueprint.json'), path.join(dir, 'blueprint.json')),
+    timestamps: pickExisting(path.join(buildDir, 'timestamps.json'), path.join(dir, 'timestamps.json')),
+    voEnvelope: pickExisting(path.join(buildDir, 'vo_envelope.json'), path.join(dir, 'vo_envelope.json')),
+    timeline: pickExisting(path.join(buildDir, 'timeline.txt'), path.join(dir, 'timeline.txt')),
+    youtubeMeta: pickExisting(path.join(outDir, 'youtube-metadata.txt'), path.join(dir, 'youtube-metadata.txt')),
+
+    findSongCredit
+  };
+}
+
 export function ensureBlueprintCompiled(slug) {
-  const projDir = path.join(PROJECTS_DIR, slug);
-  const autoPath = path.join(projDir, 'blueprint.auto.json');
-  const dirPath = path.join(projDir, 'director.json');
-  const bpPath = path.join(projDir, 'blueprint.json');
+  const p = getProjectPaths(slug);
+  const autoPath = p.blueprintAuto;
+  const dirPath = p.director;
+  const bpPath = p.blueprint;
 
   if (!fs.existsSync(autoPath) || !fs.existsSync(dirPath)) {
     return true; // Legacy mode or not yet authored

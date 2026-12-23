@@ -10,6 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { getProjectPaths } from './resolve_project.mjs';
+import { generateYoutubeMetadata } from './youtube_meta.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -164,10 +166,10 @@ function analyzeTtsScript(scriptText) {
     warnings.push('Tidak ditemukan header pembicara berformat [NAMA | arahan suara].');
   }
 
-  // Natural Shorts voiceover pace ~153 WPM (2.55 words/sec) + explicit pauses
-  const estSec = Math.round((spokenWords / 2.55 + totalPauseSec) * 10) / 10;
-  if (spokenWords > 0 && estSec > 63) {
-    warnings.push(`Estimasi durasi cukup panjang (~${estSec}s). Pertimbangkan pangkas agar masuk 45–60s.`);
+  // Natural Shorts voiceover pace ~135 WPM actual TTS pace (2.25 words/sec) + explicit pauses
+  const estSec = Math.round((spokenWords / 2.25 + totalPauseSec) * 10) / 10;
+  if (spokenWords > 0 && estSec > 55) {
+    warnings.push(`Estimasi durasi cukup panjang (~${estSec}s). Pertimbangkan pangkas agar masuk 45–55s untuk Shorts.`);
   } else if (spokenWords > 0 && estSec < 25) {
     warnings.push(`Estimasi durasi sangat pendek (~${estSec}s).`);
   }
@@ -241,9 +243,11 @@ function main() {
     usedSlugs.add(slug);
 
     const projDir = path.join(PROJECTS_DIR, slug);
-    const outDir = path.join(projDir, 'out');
-    const scriptPath = path.join(projDir, 'script.txt');
-    const exists = fs.existsSync(scriptPath);
+    const p = getProjectPaths(projDir);
+    const inputDir = p.inputDir;
+    const outDir = p.outDir;
+    const scriptPath = p.scriptWrite;
+    const exists = fs.existsSync(p.script);
 
     const stats = analyzeTtsScript(item.body);
     let statusLabel = 'DRY-RUN';
@@ -253,6 +257,7 @@ function main() {
         statusLabel = 'SKIPPED (sudah ada, pakai --force untuk timpa)';
         skippedCount++;
       } else {
+        fs.mkdirSync(inputDir, { recursive: true });
         fs.mkdirSync(outDir, { recursive: true });
         fs.writeFileSync(scriptPath, item.body, 'utf-8');
         if (exists) {
@@ -262,11 +267,19 @@ function main() {
           statusLabel = 'CREATED';
           createdCount++;
         }
+        try {
+          generateYoutubeMetadata(projDir, { force: false, quiet: true });
+        } catch (metaErr) {
+          console.warn(`      [WARN] Gagal membuat youtube-metadata.txt: ${metaErr.message}`);
+        }
       }
     }
 
     const spkList = stats.speakers.length > 0 ? stats.speakers.join(', ') : '-';
-    console.log(`  [${statusLabel}] projects\\${slug}\\script.txt`);
+    console.log(`  [${statusLabel}] projects\\${slug}\\input\\script.txt`);
+    if (!isDryRun && (statusLabel === 'CREATED' || statusLabel === 'OVERWRITTEN')) {
+      console.log(`      + out\\youtube-metadata.txt (draft otomatis dibuat)`);
+    }
     console.log(
       `      Speakers: ${spkList} (${stats.speakerTurns} blok) | Kata: ${stats.spokenWords} | Pause: ${stats.totalPauseSec}s | Est: ~${stats.estSec}s`
     );
@@ -280,7 +293,7 @@ function main() {
     console.log('Selesai (DRY-RUN). Jalankan tanpa --dry-run untuk membuat folder & script.txt.');
   } else {
     console.log(`Ringkasan: ${createdCount} dibuat, ${overwrittenCount} ditimpa, ${skippedCount} dilewati.`);
-    console.log('Langkah berikutnya: Buka tiap projects\\<slug>\\script.txt di app TTS-mu lalu simpan audionya ke folder proyek tersebut.');
+    console.log('Langkah berikutnya: Buka tiap projects\\<slug>\\input\\script.txt di app TTS-mu lalu simpan audionya ke folder input\\ proyek tersebut.');
   }
 }
 

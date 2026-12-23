@@ -4,9 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Animation Mechanism — 9:16 Engine</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/fonts/fonts.css" />
   <script type="importmap">
     {
       "imports": {
@@ -575,9 +573,10 @@
       border-top: 3px solid var(--ink);
     }
     .part-label-head {
-      display: inline-flex;
+      display: flex;
       align-items: center;
       gap: 9px;
+      max-width: 100%;
       width: fit-content;
       font-family: 'Inter', sans-serif;
       font-weight: 700;
@@ -585,7 +584,8 @@
       line-height: 1.1;
       letter-spacing: -0.02em;
       color: var(--ink);
-      white-space: nowrap;
+      white-space: normal;
+      overflow-wrap: break-word;
     }
     .part-label-dot {
       width: 13px;
@@ -612,6 +612,13 @@
       font-size: 18px;
       color: var(--muted);
       opacity: 0.85;
+    }
+    .part-label.long-title .part-label-head {
+      font-size: 25px;
+      line-height: 1.12;
+    }
+    .part-label.long-title.dimmed .part-label-head {
+      font-size: 21px;
     }
 
     /* Live Mechanical Telemetry Gauges */
@@ -904,6 +911,39 @@
       border-color: rgba(121, 176, 159, 0.45) !important;
     }
     #btn-save-preset:hover { background: #377562 !important; }
+    #btn-safe-zone.active {
+      background: #7A2F24 !important;
+      border-color: rgba(232, 71, 42, 0.72) !important;
+      color: #F4ECE8 !important;
+    }
+    /* YouTube Shorts Safe-Zone Preview Guide (never rendered in ?render=1) */
+    #safe-zone-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 90;
+      pointer-events: none;
+      display: none;
+    }
+    #stage.show-safe-zone #safe-zone-overlay { display: block; }
+    body.render-mode #safe-zone-overlay { display: none !important; }
+    .sz-box {
+      position: absolute;
+      background: rgba(232, 71, 42, 0.14);
+      border: 2px dashed rgba(232, 71, 42, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: rgba(243, 240, 234, 0.96);
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 600;
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      text-shadow: 0 2px 6px rgba(18, 20, 24, 0.92);
+    }
+    .sz-top { top: 0; left: 0; right: 0; height: 110px; border-top: none; border-left: none; border-right: none; }
+    .sz-right { right: 0; top: 920px; width: 190px; height: 700px; border-right: none; }
+    .sz-bottom { left: 0; right: 0; bottom: 0; height: 400px; border-bottom: none; border-left: none; border-right: none; }
     #dev-scrub { width: 210px; accent-color: #E8472A; }
     #dev-status { min-width: 215px; color: #C2C7CE; white-space: nowrap; }
   </style>
@@ -928,6 +968,11 @@
       <div id="peek-in-layer"></div>
       <div id="title-block"></div>
       <div id="subtitle-layer"></div>
+      <div id="safe-zone-overlay" aria-hidden="true">
+        <div class="sz-box sz-top"><span>TOP UI MARGIN</span></div>
+        <div class="sz-box sz-right"><span>SHORTS<br/>BUTTONS<br/>x&gt;890</span></div>
+        <div class="sz-box sz-bottom"><span>SHORTS CAPTION &amp; NAV ZONE (y&gt;1520)</span></div>
+      </div>
     </div>
   </div>
 
@@ -945,6 +990,7 @@
       <option value="shorts">Shorts ≤58.5s</option>
     </select>
     <button id="btn-save-preset" title="Simpan preset ini ke director.json proyek aktif">Save</button>
+    <button id="btn-safe-zone" title="Toggle YouTube Shorts Safe-Zone Overlay (S)">Safe-Zone (S)</button>
     <button id="btn-mark">Mark (M)</button>
   </div>
 

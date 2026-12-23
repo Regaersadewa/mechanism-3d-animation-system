@@ -8,6 +8,7 @@
       "status": "node scripts/work.mjs status",
       "use": "node scripts/work.mjs use",
       "init-batch": "node scripts/init_batch.mjs",
+      "scaffold": "node scripts/scaffold.mjs",
       "prep": ".venv\\Scripts\\python.exe scripts/prep.py",
       "validate": "node scripts/validate.mjs",
       "check": "node scripts/work.mjs check",
@@ -20,6 +21,9 @@
       "render-clip": "node scripts/render_clip.mjs",
       "speedup": "node scripts/speedup.mjs",
       "mix": "node scripts/mix_audio.mjs",
+      "yt-meta": "node scripts/youtube_meta.mjs",
+      "clean": "node scripts/clean.mjs",
+      "migrate-layout": "node scripts/migrate_layout.mjs",
       "placeholders": ".venv\\Scripts\\python.exe scripts/gen_placeholders.py"
     },
     "dependencies": {

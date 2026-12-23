@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { ROOT, resolveProject, ensureBlueprintCompiled } from './resolve_project.mjs';
+import { ROOT, resolveProject, ensureBlueprintCompiled, getProjectPaths } from './resolve_project.mjs';
 
 const args = process.argv.slice(2);
 const project = resolveProject(args);
@@ -28,11 +28,13 @@ const cliBgmDb = getArgValue('--bgm-db=');
 const cliSfxFile = getArgValue('--sfx=');
 const cliSfxMode = getArgValue('--sfx-mode=');
 const cliSfxDb = getArgValue('--sfx-db=');
+const forceMix = args.includes('--force');
 
-const projDir = path.join(ROOT, 'projects', project);
-const bpPath = path.join(projDir, 'blueprint.json');
-const outDir = path.join(projDir, 'out');
-const stemsDir = path.join(outDir, 'stems');
+const p = getProjectPaths(project);
+const projDir = p.dir;
+const bpPath = p.blueprint;
+const outDir = p.outDir;
+const stemsDir = p.stemsDir;
 fs.mkdirSync(stemsDir, { recursive: true });
 
 if (!fs.existsSync(bpPath)) {
@@ -64,23 +66,12 @@ function runFfmpeg(ffArgs, label) {
   return res;
 }
 
-// 1. Run generate_audio.py via local .venv Python (fallback to system python)
-const venvPy = path.join(ROOT, '.venv', 'Scripts', 'python.exe');
-const pyBin = fs.existsSync(venvPy) ? venvPy : 'python';
-
-const genRes = spawnSync(pyBin, [path.join(ROOT, 'scripts', 'generate_audio.py'), `--project=${project}`], {
-  stdio: 'inherit'
-});
-if (genRes.status !== 0) {
-  console.error('[mix_audio] generate_audio.py failed');
-  process.exit(1);
-}
-
+// 1. Discover custom SFX track, VO inputs, and BGM BEFORE running generate_audio.py
+//    so unused stems are skipped and up-to-date master.wav returns instantly.
 const sfxStemWav = path.join(stemsDir, 'sfx.wav');
 const scoreWav = path.join(stemsDir, 'score.wav');
+const masterWav = path.join(outDir, 'master.wav');
 
-// 1b. Resolve optional full-track custom SFX file (projects/<SLUG>/sfx.{wav,mp3,...})
-// Mirrors BGM auto-discovery: drop sfx.wav in the episode folder to replace (or blend) the full SFX timeline!
 const rawSfxTrack = bp.sfxTrack;
 const sfxTrackCfg = typeof rawSfxTrack === 'string'
   ? { file: rawSfxTrack }
@@ -96,11 +87,12 @@ function resolveSfxTrackPath(explicitFile) {
   if (explicitFile) {
     const candidates = [
       path.isAbsolute(explicitFile) ? explicitFile : null,
+      path.join(p.inputDir, explicitFile),
       path.join(projDir, explicitFile),
       path.join(projDir, 'assets', explicitFile),
       path.join(projDir, 'assets', 'sfx', explicitFile)
     ].filter(Boolean);
-    const found = candidates.find((p) => hasNonEmptyFile(p));
+    const found = candidates.find((cand) => hasNonEmptyFile(cand));
     if (found) return found;
     console.warn(`[mix_audio] Specified SFX track not found ("${explicitFile}"); falling back to generated sfx stem.`);
     return null;
@@ -111,8 +103,10 @@ function resolveSfxTrackPath(explicitFile) {
     'custom_sfx.wav', 'custom_sfx.mp3', 'custom_sfx.m4a', 'custom_sfx.flac', 'custom_sfx.ogg'
   ];
   for (const name of autoNames) {
-    const p1 = path.join(projDir, name);
-    if (hasNonEmptyFile(p1)) return p1;
+    for (const dir of p.inputSearchDirs) {
+      const cand = path.join(dir, name);
+      if (hasNonEmptyFile(cand)) return cand;
+    }
   }
   return null;
 }
@@ -123,6 +117,121 @@ if (discoveredSfxTrack) {
   effectiveSfxMode = requestedSfxMode === 'blend' ? 'blend' : 'custom';
 } else if (requestedSfxMode === 'custom') {
   console.warn('[mix_audio] sfxTrack.mode="custom" requested, but no sfx.wav found in project folder; using generated stem.');
+}
+
+// Discover VO files
+const findInputFile = (names) => {
+  for (const dir of p.inputSearchDirs) {
+    for (const f of names) {
+      const cand = path.join(dir, f);
+      if (hasNonEmptyFile(cand)) return cand;
+    }
+  }
+  return null;
+};
+const leoWav = findInputFile(['audio_leo.wav']);
+const askerWav = findInputFile(['audio_asker.wav']);
+const singleVo = findInputFile(['audio.wav', 'audio.mp3', 'audio.m4a', 'audio.flac', 'audio.ogg']);
+
+// Discover BGM config & files
+const rawBgm = bp.bgm;
+const bgmCfg = typeof rawBgm === 'string'
+  ? { file: rawBgm }
+  : (rawBgm && typeof rawBgm === 'object' ? { ...rawBgm } : {});
+
+if (cliBgmFile) bgmCfg.file = cliBgmFile;
+if (cliBgmMode) bgmCfg.mode = cliBgmMode;
+if (cliBgmDb !== null && Number.isFinite(Number(cliBgmDb))) bgmCfg.volumeDb = Number(cliBgmDb);
+
+const requestedMode = String(bgmCfg.mode || 'auto').trim().toLowerCase();
+
+function resolveBgmFilePath(explicitFile) {
+  if (explicitFile) {
+    const candidates = [
+      path.isAbsolute(explicitFile) ? explicitFile : null,
+      path.join(p.inputDir, explicitFile),
+      path.join(projDir, explicitFile),
+      path.join(projDir, 'assets', explicitFile),
+      path.join(projDir, 'assets', 'bgm', explicitFile),
+      path.join(ROOT, 'assets', 'bgm', explicitFile),
+      path.join(ROOT, explicitFile)
+    ].filter(Boolean);
+    const found = candidates.find((cand) => hasNonEmptyFile(cand));
+    if (found) return found;
+    console.warn(`[mix_audio] Specified BGM file not found ("${explicitFile}"); falling back to procedural score.`);
+    return null;
+  }
+
+  // Zero-config auto-discovery inside projects/<SLUG>/input/ (and legacy root / assets/bgm/)
+  const autoNames = [
+    'bgm.wav', 'bgm.mp3', 'bgm.m4a', 'bgm.flac', 'bgm.ogg',
+    'custom_bgm.wav', 'custom_bgm.mp3', 'custom_bgm.m4a', 'custom_bgm.flac', 'custom_bgm.ogg'
+  ];
+  for (const name of autoNames) {
+    for (const dir of p.inputSearchDirs) {
+      const cand = path.join(dir, name);
+      if (hasNonEmptyFile(cand)) return cand;
+    }
+    const p2 = path.join(projDir, 'assets', 'bgm', name);
+    if (hasNonEmptyFile(p2)) return p2;
+  }
+  return null;
+}
+
+const discoveredBgm = requestedMode === 'procedural' ? null : resolveBgmFilePath(bgmCfg.file || null);
+let effectiveMode = 'procedural';
+if (discoveredBgm) {
+  effectiveMode = requestedMode === 'blend' ? 'blend' : 'custom';
+} else if (requestedMode === 'custom') {
+  console.warn(`[mix_audio] bgm.mode="custom" requested, but no BGM audio file found; using procedural score.`);
+}
+
+// Fast mtime cache check: skip synth & mastering when master.wav is newer than all inputs
+const hasCliOverride = Boolean(cliBgmFile || cliBgmMode || cliBgmDb || cliSfxFile || cliSfxMode || cliSfxDb);
+if (!forceMix && !hasCliOverride && hasNonEmptyFile(masterWav)) {
+  const watchFiles = [bpPath, leoWav, askerWav, singleVo, discoveredBgm, discoveredSfxTrack].filter(Boolean);
+  let maxInputMtime = 0;
+  for (const wf of watchFiles) {
+    try {
+      const mt = fs.statSync(wf).mtimeMs;
+      if (mt > maxInputMtime) maxInputMtime = mt;
+    } catch {}
+  }
+  if (effectiveSfxMode !== 'custom') {
+    for (const sDir of [path.join(projDir, 'assets', 'sfx'), path.join(ROOT, 'assets', 'sfx_custom')]) {
+      if (!fs.existsSync(sDir)) continue;
+      for (const f of fs.readdirSync(sDir)) {
+        if (!f.toLowerCase().endsWith('.wav')) continue;
+        try {
+          const mt = fs.statSync(path.join(sDir, f)).mtimeMs;
+          if (mt > maxInputMtime) maxInputMtime = mt;
+        } catch {}
+      }
+    }
+  }
+  if (fs.statSync(masterWav).mtimeMs >= maxInputMtime) {
+    console.log(`[mix_audio] SKIP: out/master.wav sudah up-to-date (pakai --force untuk remix ulang).`);
+    process.exit(0);
+  }
+}
+
+// Run generate_audio.py ONLY for stems that are actually needed
+const needSfxStem = effectiveSfxMode !== 'custom';
+const needScoreStem = effectiveMode !== 'custom';
+if (needSfxStem || needScoreStem) {
+  const venvPy = path.join(ROOT, '.venv', 'Scripts', 'python.exe');
+  const pyBin = fs.existsSync(venvPy) ? venvPy : 'python';
+  const genArgs = [path.join(ROOT, 'scripts', 'generate_audio.py'), `--project=${project}`];
+  if (!needSfxStem) genArgs.push('--skip-sfx');
+  if (!needScoreStem) genArgs.push('--skip-score');
+
+  const genRes = spawnSync(pyBin, genArgs, { stdio: 'inherit' });
+  if (genRes.status !== 0) {
+    console.error('[mix_audio] generate_audio.py failed');
+    process.exit(1);
+  }
+} else {
+  console.log('[mix_audio] Skipping generate_audio.py (custom BGM + custom SFX aktif).');
 }
 
 const sfxTrackTrimDb = clamp(Number(sfxTrackCfg.volumeDb ?? 0.0), -24.0, 12.0);
@@ -159,15 +268,9 @@ if (effectiveSfxMode === 'custom') {
   sfxWav = blendSfxPrepared;
 }
 
-// 2. Detect optional VO (dual-stem Leo+Asker OR single audio.wav / audio.mp3)
-const leoWav = path.join(projDir, 'audio_leo.wav');
-const askerWav = path.join(projDir, 'audio_asker.wav');
-const singleVo = ['audio.wav', 'audio.mp3', 'audio.m4a', 'audio.flac', 'audio.ogg']
-  .map((f) => path.join(projDir, f))
-  .find((p) => hasNonEmptyFile(p));
-
+// 2. Combine VO dual-stem if present
 let voInput = null;
-if (hasNonEmptyFile(leoWav) && hasNonEmptyFile(askerWav)) {
+if (leoWav && askerWav) {
   const combinedVo = path.join(stemsDir, 'vo_combined.wav');
   runFfmpeg(
     [
@@ -183,60 +286,10 @@ if (hasNonEmptyFile(leoWav) && hasNonEmptyFile(askerWav)) {
     'VO dual-stem combine'
   );
   voInput = combinedVo;
-} else if (hasNonEmptyFile(leoWav)) {
+} else if (leoWav) {
   voInput = leoWav;
 } else if (singleVo) {
   voInput = singleVo;
-}
-
-// 3. Resolve BGM config (director.json `bgm` + CLI overrides + auto file discovery)
-const rawBgm = bp.bgm;
-const bgmCfg = typeof rawBgm === 'string'
-  ? { file: rawBgm }
-  : (rawBgm && typeof rawBgm === 'object' ? { ...rawBgm } : {});
-
-if (cliBgmFile) bgmCfg.file = cliBgmFile;
-if (cliBgmMode) bgmCfg.mode = cliBgmMode;
-if (cliBgmDb !== null && Number.isFinite(Number(cliBgmDb))) bgmCfg.volumeDb = Number(cliBgmDb);
-
-const requestedMode = String(bgmCfg.mode || 'auto').trim().toLowerCase();
-
-function resolveBgmFilePath(explicitFile) {
-  if (explicitFile) {
-    const candidates = [
-      path.isAbsolute(explicitFile) ? explicitFile : null,
-      path.join(projDir, explicitFile),
-      path.join(projDir, 'assets', explicitFile),
-      path.join(projDir, 'assets', 'bgm', explicitFile),
-      path.join(ROOT, 'assets', 'bgm', explicitFile),
-      path.join(ROOT, explicitFile)
-    ].filter(Boolean);
-    const found = candidates.find((p) => hasNonEmptyFile(p));
-    if (found) return found;
-    console.warn(`[mix_audio] Specified BGM file not found ("${explicitFile}"); falling back to procedural score.`);
-    return null;
-  }
-
-  // Zero-config auto-discovery inside projects/<SLUG>/ (and projects/<SLUG>/assets/bgm/)
-  const autoNames = [
-    'bgm.wav', 'bgm.mp3', 'bgm.m4a', 'bgm.flac', 'bgm.ogg',
-    'custom_bgm.wav', 'custom_bgm.mp3', 'custom_bgm.m4a', 'custom_bgm.flac', 'custom_bgm.ogg'
-  ];
-  for (const name of autoNames) {
-    const p1 = path.join(projDir, name);
-    if (hasNonEmptyFile(p1)) return p1;
-    const p2 = path.join(projDir, 'assets', 'bgm', name);
-    if (hasNonEmptyFile(p2)) return p2;
-  }
-  return null;
-}
-
-const discoveredBgm = requestedMode === 'procedural' ? null : resolveBgmFilePath(bgmCfg.file || null);
-let effectiveMode = 'procedural';
-if (discoveredBgm) {
-  effectiveMode = requestedMode === 'blend' ? 'blend' : 'custom';
-} else if (requestedMode === 'custom') {
-  console.warn(`[mix_audio] bgm.mode="custom" requested, but no BGM audio file found; using procedural score.`);
 }
 
 // Calibrated loudness & dynamic ducking defaults (VO-present vs VO-absent)
@@ -387,7 +440,6 @@ const sfxDuckRatio = clamp(1.0 + Math.abs(sfxVoDuckDb) * 0.55, 1.2, 9.0);
 const sfxGain = clamp(Number(bgmCfg.sfxGain ?? (hasVo ? 0.90 : 0.96)), 0.1, 2.0);
 // When VO is active, calibrate SFX base headroom (~-6.5 dB -> 0.47x) so full-scale synths never overpower -15.5 LUFS dialogue
 const sfxBaseScale = hasVo ? 0.47 * sfxGain : sfxGain;
-const masterWav = path.join(outDir, 'master.wav');
 let ffArgs;
 
 if (hasVo) {

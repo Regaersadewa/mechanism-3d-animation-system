@@ -10,7 +10,8 @@ import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
 import { ROOT, resolveProject } from './resolve_project.mjs';
-import { startStaticServer } from './clip_cache.mjs';
+import { startStaticServer, getClipCacheKey } from './clip_cache.mjs';
+import { probeEncoder } from './speedup.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (name, fallback = null) => {
@@ -20,6 +21,8 @@ const getArg = (name, fallback = null) => {
 
 const project = resolveProject(args);
 const onlyClip = getArg('clip', null);
+const forceCpu = args.includes('--cpu');
+const reqEncoder = getArg('encoder', null);
 const projDir = path.join(ROOT, 'projects', project);
 const clipsJsPath = path.join(projDir, 'clips.js');
 const outClipsDir = path.join(projDir, 'clips');
@@ -41,6 +44,14 @@ if (clipEntries.length === 0) {
 }
 
 async function run() {
+  const encoder = probeEncoder({ forceCpu, reqEncoder });
+  const vcodecArgs =
+    encoder === 'h264_nvenc'
+      ? ['-c:v', 'h264_nvenc', '-preset', 'p6', '-rc', 'vbr', '-cq', '20', '-b:v', '0', '-maxrate', '8M', '-bufsize', '16M']
+      : encoder === 'libx264'
+      ? ['-c:v', 'libx264', '-preset', 'medium', '-crf', '17']
+      : ['-c:v', encoder, '-b:v', '6M', '-maxrate', '8M'];
+
   const { server, port } = await startStaticServer(ROOT, { defaultFile: null });
   const browser = await chromium.launch({
     headless: true,
@@ -61,8 +72,12 @@ async function run() {
       const duration = meta.duration || 5.0;
       const totalFrames = Math.max(1, Math.round(duration * fps));
       const outFile = path.join(outClipsDir, meta.fileName || `${clipId}.mp4`);
+      const cacheKey = getClipCacheKey(outFile, clipId);
+      const cacheDir = path.join(projDir, 'out', '.clip_cache', cacheKey);
+      fs.rmSync(cacheDir, { recursive: true, force: true });
+      fs.mkdirSync(cacheDir, { recursive: true });
 
-      console.log(`[render_clip] Rendering "${clipId}" (${width}x${height} @ ${fps}fps, ${totalFrames} frames) -> ${path.relative(ROOT, outFile)}`);
+      console.log(`[render_clip] Rendering "${clipId}" (${width}x${height} @ ${fps}fps, ${totalFrames} frames | encoder=${encoder}) -> ${path.relative(ROOT, outFile)}`);
 
       const context = await browser.newContext({
         viewport: { width, height },
@@ -89,7 +104,7 @@ async function run() {
         [
           '-y', '-hide_banner', '-loglevel', 'error',
           '-f', 'image2pipe', '-framerate', String(fps), '-vcodec', 'mjpeg', '-i', '-',
-          '-c:v', 'libx264', '-preset', 'medium', '-crf', '16',
+          ...vcodecArgs,
           '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
           outFile
         ],
@@ -112,6 +127,7 @@ async function run() {
           fromSurface: true
         });
         const buf = Buffer.from(cap.data, 'base64');
+        fs.writeFileSync(path.join(cacheDir, `f_${String(f + 1).padStart(5, '0')}.jpg`), buf);
         if (!ff.stdin.write(buf)) {
           await new Promise((r) => ff.stdin.once('drain', r));
         }
@@ -130,7 +146,19 @@ async function run() {
       if (errors.length > 0) console.warn(`[render_clip] Browser warnings for "${clipId}":\n` + errors.join('\n'));
       if (exitCode !== 0) throw new Error(`FFmpeg failed for "${clipId}": ${ffErr}`);
 
-      console.log(`  OK: ${outFile} (${(fs.statSync(outFile).size / 1024 / 1024).toFixed(2)} MB)`);
+      const stat = fs.statSync(outFile);
+      const manifest = {
+        id: cacheKey,
+        file: path.relative(projDir, outFile).replace(/\\/g, '/'),
+        fps,
+        ext: 'jpg',
+        frameCount: totalFrames,
+        sourceSize: stat.size,
+        sourceMtimeMs: stat.mtimeMs,
+        directFromClipRenderer: true
+      };
+      fs.writeFileSync(path.join(cacheDir, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf-8');
+      console.log(`  OK: ${outFile} (${(stat.size / 1024 / 1024).toFixed(2)} MB | direct cache: out/.clip_cache/${cacheKey})`);
     }
   } finally {
     await browser.close();

@@ -14,8 +14,24 @@ __pycache__/
 # Local workspace state
 .active-project
 
-# Rendered outputs & generated media stems (keep contact-sheet.png for README previews)
-projects/
+# Rendered videos, heavy audio inputs/stems, frame caches & auto-generated build artifacts
+# (Keep projects/*/scene.js, director.json, clips.js, input/script.txt, input/song-credit.txt,
+#  out/youtube-metadata.txt, and out/contact-sheet.png tracked in Git)
+projects/*/.build/
+projects/*/out/*.mp4
+projects/*/out/*.wav
+projects/*/out/*.srt
+projects/*/out/stems/
+projects/*/out/.clip_cache/
+projects/*/clips/*.mp4
+projects/*/clips/*.mov
+projects/*/clips/*.webm
+projects/*/input/*.wav
+projects/*/input/*.mp3
+projects/*/input/*.m4a
+projects/*/input/*.flac
+projects/*/input/*.ogg
+projects/*/input/*.aac
 
 # Logs & temp files
 *.log

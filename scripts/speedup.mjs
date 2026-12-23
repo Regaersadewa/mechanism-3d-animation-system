@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { ROOT, resolveProject } from './resolve_project.mjs';
+import { ROOT, resolveProject, getProjectPaths } from './resolve_project.mjs';
 
 export const SPEED_PRESETS = {
   none: {
@@ -88,9 +88,27 @@ export function probeVideoFps(filePath) {
   return 24;
 }
 
-export function probeEncoder({ forceCpu = false, reqEncoder = null } = {}) {
+export function probeEncoder({ forceCpu = false, reqEncoder = null, noCache = false } = {}) {
   if (forceCpu) return 'libx264';
   if (reqEncoder) return reqEncoder;
+
+  const cacheFile = path.join(ROOT, '.cache', 'encoder.json');
+  const TTL_MS = 24 * 60 * 60 * 1000;
+  if (!noCache && fs.existsSync(cacheFile)) {
+    try {
+      const cached = JSON.parse(fs.readFileSync(cacheFile, 'utf-8'));
+      if (
+        cached &&
+        typeof cached.encoder === 'string' &&
+        cached.encoder.length > 0 &&
+        Date.now() - Number(cached.probedAt || 0) < TTL_MS
+      ) {
+        return cached.encoder;
+      }
+    } catch {}
+  }
+
+  let found = 'libx264';
   const res = spawnSync('ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf-8' });
   const list = res.stdout || '';
   for (const cand of ['h264_nvenc', 'h264_amf', 'h264_qsv']) {
@@ -100,9 +118,17 @@ export function probeEncoder({ forceCpu = false, reqEncoder = null } = {}) {
       ['-f', 'lavfi', '-i', 'color=c=black:s=64x64:d=0.1', '-c:v', cand, '-f', 'null', '-'],
       { stdio: 'pipe' }
     );
-    if (test.status === 0) return cand;
+    if (test.status === 0) {
+      found = cand;
+      break;
+    }
   }
-  return 'libx264';
+
+  try {
+    fs.mkdirSync(path.dirname(cacheFile), { recursive: true });
+    fs.writeFileSync(cacheFile, JSON.stringify({ encoder: found, probedAt: Date.now() }, null, 2), 'utf-8');
+  } catch {}
+  return found;
 }
 
 // Safely chain FFmpeg atempo filters (each stage supports 0.5..2.0 while preserving natural voice pitch)
@@ -167,6 +193,130 @@ export function resolveSpeedConfig({ preset = null, speed = null, targetSec = nu
   return null;
 }
 
+export function formatSrtTime(sec) {
+  const ms = Math.round(Math.max(0, Number(sec) || 0) * 1000);
+  const h = Math.floor(ms / 3600000);
+  const m = Math.floor((ms % 3600000) / 60000);
+  const s = Math.floor((ms % 60000) / 1000);
+  const rem = ms % 1000;
+  return (
+    String(h).padStart(2, '0') +
+    ':' +
+    String(m).padStart(2, '0') +
+    ':' +
+    String(s).padStart(2, '0') +
+    ',' +
+    String(rem).padStart(3, '0')
+  );
+}
+
+export function exportSyncedSrtFromBlueprint(blueprint, outPath, speed = 1.0, maxDurationSec = null) {
+  const subs = blueprint?.subtitles;
+  if (!Array.isArray(subs) || subs.length === 0) return false;
+
+  const effSpeed = Number.isFinite(speed) && speed > 0 ? speed : 1.0;
+  const maxDur = Number.isFinite(maxDurationSec) && maxDurationSec > 0 ? maxDurationSec : null;
+
+  const entries = [];
+  for (const chunk of subs) {
+    const text = (chunk?.words || [])
+      .map((w) => String(w?.w ?? '').trim())
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+    if (!text) continue;
+
+    let start = Math.max(0, (Number(chunk.start) || 0) / effSpeed);
+    let end = Math.max(start + 0.05, (Number(chunk.end) || 0) / effSpeed);
+    if (maxDur !== null) {
+      if (start >= maxDur) continue;
+      end = Math.min(maxDur, end);
+      if (end < start + 0.05) {
+        start = Math.max(0, end - 0.05);
+      }
+    }
+    entries.push({ start, end, text });
+  }
+
+  if (entries.length === 0) return false;
+
+  // Guarantee strictly non-overlapping timestamps
+  for (let i = 0; i < entries.length - 1; i++) {
+    const maxEnd = entries[i + 1].start - 0.01;
+    if (entries[i].end > maxEnd) {
+      entries[i].end = Math.max(entries[i].start + 0.05, maxEnd);
+      if (entries[i].end > entries[i + 1].start) {
+        entries[i + 1].start = entries[i].end;
+        if (entries[i + 1].end < entries[i + 1].start + 0.05) {
+          entries[i + 1].end = entries[i + 1].start + 0.05;
+        }
+      }
+    }
+  }
+
+  const lines = entries.map(
+    (e, idx) => `${idx + 1}\n${formatSrtTime(e.start)} --> ${formatSrtTime(e.end)}\n${e.text}\n`
+  );
+
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, lines.join('\n'), 'utf-8');
+  return true;
+}
+
+export function syncProjectSubtitlesForVideo(
+  projDir,
+  mp4Path,
+  { speed = null, maxDurationSec = null, updateDefaultSrt = true } = {}
+) {
+  const p = getProjectPaths(projDir);
+  let blueprint = null;
+  for (const bpCand of [p.blueprint, p.blueprintAuto]) {
+    if (!fs.existsSync(bpCand)) continue;
+    try {
+      const data = JSON.parse(fs.readFileSync(bpCand, 'utf-8'));
+      if (Array.isArray(data?.subtitles) && data.subtitles.length > 0) {
+        blueprint = data;
+        break;
+      }
+    } catch {}
+  }
+  if (!blueprint) return null;
+
+  const outDur =
+    Number.isFinite(maxDurationSec) && maxDurationSec > 0
+      ? maxDurationSec
+      : mp4Path && fs.existsSync(mp4Path)
+      ? probeMediaDuration(mp4Path)
+      : null;
+
+  const bpDur = Number(blueprint.duration);
+  const effSpeed =
+    Number.isFinite(speed) && speed > 0
+      ? speed
+      : Number.isFinite(bpDur) && bpDur > 0 && Number.isFinite(outDur) && outDur > 0
+      ? bpDur / outDur
+      : 1.0;
+
+  if (!mp4Path) {
+    const defaultSrt = path.join(projDir, 'out', 'subtitles.srt');
+    const ok = exportSyncedSrtFromBlueprint(blueprint, defaultSrt, effSpeed, outDur);
+    return ok ? { srtPath: defaultSrt, speed: effSpeed, duration: outDur } : null;
+  }
+
+  const parsedMp4 = path.parse(mp4Path);
+  const matchedSrt = path.join(parsedMp4.dir, `${parsedMp4.name}.srt`);
+  const ok = exportSyncedSrtFromBlueprint(blueprint, matchedSrt, effSpeed, outDur);
+  if (!ok) return null;
+
+  const isPreview = parsedMp4.name.includes('_preview');
+  const defaultSrt = path.join(projDir, 'out', 'subtitles.srt');
+  if (updateDefaultSrt && !isPreview && path.resolve(matchedSrt) !== path.resolve(defaultSrt)) {
+    exportSyncedSrtFromBlueprint(blueprint, defaultSrt, effSpeed, outDur);
+  }
+
+  return { srtPath: matchedSrt, speed: effSpeed, duration: outDur };
+}
+
 export function applySpeedup({
   inputPath,
   outputPath = null,
@@ -176,7 +326,8 @@ export function applySpeedup({
   fps = null,
   replace = false,
   forceCpu = false,
-  reqEncoder = null
+  reqEncoder = null,
+  hq = false
 }) {
   if (!inputPath || !fs.existsSync(inputPath)) {
     throw new Error(`Input video tidak ditemukan: ${inputPath}`);
@@ -190,6 +341,20 @@ export function applySpeedup({
 
   if (Math.abs(cfg.speed - 1.0) < 0.005) {
     console.log(`[speedup] ${cfg.label} — durasi sudah sesuai (${srcDur ? srcDur.toFixed(2) + 's' : '1.0x'}), tidak perlu re-encode.`);
+    if (fs.existsSync(inputPath)) {
+      const maybeProjDir = path.resolve(path.dirname(inputPath), '..');
+      const mp = getProjectPaths(maybeProjDir);
+      if (fs.existsSync(mp.blueprint) || fs.existsSync(mp.blueprintAuto)) {
+        const synced = syncProjectSubtitlesForVideo(maybeProjDir, inputPath, {
+          speed: 1.0,
+          maxDurationSec: srcDur,
+          updateDefaultSrt: !path.parse(inputPath).name.includes('_preview')
+        });
+        if (synced?.srtPath) {
+          console.log(`OK: Synced subtitles -> ${synced.srtPath}`);
+        }
+      }
+    }
     return { skipped: true, outputPath: inputPath, speed: 1.0, inputDuration: srcDur, outputDuration: srcDur };
   }
 
@@ -205,10 +370,14 @@ export function applySpeedup({
   const encoder = probeEncoder({ forceCpu, reqEncoder });
   const vcodecArgs =
     encoder === 'h264_nvenc'
-      ? ['-c:v', 'h264_nvenc', '-preset', 'p5', '-rc', 'vbr', '-cq', '17', '-b:v', '0']
+      ? hq
+        ? ['-c:v', 'h264_nvenc', '-preset', 'p5', '-rc', 'vbr', '-cq', '17', '-b:v', '0']
+        : ['-c:v', 'h264_nvenc', '-preset', 'p6', '-rc', 'vbr', '-cq', '21', '-b:v', '0', '-maxrate', '8M', '-bufsize', '16M', '-spatial-aq', '1']
       : encoder === 'libx264'
-      ? ['-c:v', 'libx264', '-preset', 'medium', '-crf', '16']
-      : ['-c:v', encoder, '-b:v', '12M'];
+      ? hq
+        ? ['-c:v', 'libx264', '-preset', 'medium', '-crf', '16']
+        : ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-maxrate', '8M', '-bufsize', '16M']
+      : ['-c:v', encoder, '-b:v', hq ? '12M' : '8M'];
 
   const vf = `setpts=PTS/${cfg.speed.toFixed(6)},fps=${outFps},setsar=1`;
   const af = buildAtempoChain(cfg.speed);
@@ -251,6 +420,19 @@ export function applySpeedup({
   console.log(
     `OK: Speedup selesai (${elapsed}s) -> ${finalOut} (${outDur ? outDur.toFixed(2) + 's' : estDur})`
   );
+
+  const maybeProjDir = path.resolve(path.dirname(finalOut), '..');
+  const mp = getProjectPaths(maybeProjDir);
+  if (fs.existsSync(mp.blueprint) || fs.existsSync(mp.blueprintAuto)) {
+    const synced = syncProjectSubtitlesForVideo(maybeProjDir, finalOut, {
+      speed: cfg.speed,
+      maxDurationSec: outDur,
+      updateDefaultSrt: !path.parse(finalOut).name.includes('_preview')
+    });
+    if (synced?.srtPath) {
+      console.log(`OK: Synced subtitles -> ${synced.srtPath}`);
+    }
+  }
 
   return {
     skipped: false,
@@ -328,6 +510,7 @@ if (isMain) {
   const preferPreview = hasFlag('preview') || hasFlag('fast');
   const replace = hasFlag('replace');
   const forceCpu = hasFlag('cpu');
+  const useHq = hasFlag('hq');
   const reqEncoder = getArg('encoder', null);
   const reqFps = getArg('fps', null) ? parseFloat(getArg('fps')) : null;
   let reqSpeed = getArg('speed', null) ? parseFloat(getArg('speed')) : posSpeed;
@@ -336,11 +519,11 @@ if (isMain) {
 
   // If no CLI preset/speed was passed, check saved director.json/blueprint.json postProcess first
   if (!reqPreset && !reqSpeed && !reqTarget) {
-    for (const cfgName of ['director.json', 'blueprint.json']) {
-      const p = path.join(projDir, cfgName);
-      if (!fs.existsSync(p)) continue;
+    const ppPaths = getProjectPaths(projDir);
+    for (const cfgPath of [ppPaths.director, ppPaths.blueprint]) {
+      if (!fs.existsSync(cfgPath)) continue;
       try {
-        const cfg = JSON.parse(fs.readFileSync(p, 'utf-8'));
+        const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
         const pp = cfg.postProcess || {};
         if (typeof pp.speed === 'number' && Number.isFinite(pp.speed)) {
           reqSpeed = pp.speed;
@@ -387,8 +570,15 @@ if (isMain) {
       fps: reqFps,
       replace,
       forceCpu,
-      reqEncoder
+      reqEncoder,
+      hq: useHq
     });
+    try {
+      const { generateYoutubeMetadata } = await import('./youtube_meta.mjs');
+      generateYoutubeMetadata(projDir, { force: false, quiet: false });
+    } catch (metaErr) {
+      console.warn(`[speedup] WARN: Gagal memperbarui youtube-metadata.txt: ${metaErr.message}`);
+    }
   } catch (err) {
     console.error(`[speedup] Error: ${err.message}`);
     process.exit(1);

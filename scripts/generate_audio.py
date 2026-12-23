@@ -147,6 +147,17 @@ def mix_into(buf: np.ndarray, sig: np.ndarray, start_sec: float, gain: float = 1
         buf[i0 : i0 + n, 1] += seg * gr
 
 
+def one_pole_lowpass(x: np.ndarray, alpha: float) -> np.ndarray:
+    n = len(x)
+    if n == 0:
+        return x.astype(np.float32)
+    a = max(1e-4, min(0.9999, float(alpha)))
+    k_len = min(n, max(16, int(math.ceil(math.log(1e-4) / math.log(1.0 - a)))))
+    k = np.arange(k_len, dtype=np.float32)
+    kernel = a * ((1.0 - a) ** k)
+    return np.convolve(x, kernel, mode="full")[:n].astype(np.float32)
+
+
 def synth_sfx(sfx_type: str, dur: float = 0.35, rng=None) -> np.ndarray:
     if rng is None:
         rng = np.random.default_rng(42)
@@ -209,13 +220,8 @@ def synth_sfx(sfx_type: str, dur: float = 0.35, rng=None) -> np.ndarray:
     elif sfx_type in ("freefall_rush", "whoosh_drop"):
         # Dramatic downward gravity air-rush + low hoistway sub rumble
         noise = rng.normal(0, 1, n).astype(np.float32)
-        # Simple 1-pole low-pass filtered wind rush
-        alpha = 0.09
-        lp = np.zeros(n, dtype=np.float32)
-        prev = 0.0
-        for i in range(n):
-            prev = prev + alpha * (float(noise[i]) - prev)
-            lp[i] = prev
+        # 1-pole low-pass filtered wind rush
+        lp = one_pole_lowpass(noise, 0.09)
         u = np.clip(t / max(0.08, dur), 0.0, 1.0)
         env = np.sin(np.pi * u) ** 0.72 * (0.55 + 0.45 * u)
         # Pitch-dropping hollow shaft wind tone
@@ -315,12 +321,7 @@ def synth_sfx(sfx_type: str, dur: float = 0.35, rng=None) -> np.ndarray:
     elif sfx_type == "air_hiss":
         # Rich pressurized pneumatic hiss: mid-body filtered air rush + high-freq nozzle sibilance
         noise = rng.normal(0, 1, n).astype(np.float32)
-        alpha = 0.22
-        lp = np.zeros(n, dtype=np.float32)
-        prev = 0.0
-        for i in range(n):
-            prev = prev + alpha * (float(noise[i]) - prev)
-            lp[i] = prev
+        lp = one_pole_lowpass(noise, 0.22)
         bp = noise - lp * 0.45
         hp = np.diff(noise, prepend=0.0)
         u = np.clip(t / max(0.06, dur), 0.0, 1.0)
@@ -334,12 +335,7 @@ def synth_sfx(sfx_type: str, dur: float = 0.35, rng=None) -> np.ndarray:
         noise = rng.normal(0, 1, n).astype(np.float32)
         hp = np.diff(noise, prepend=0.0)
         # 1-pole low-pass for chesty jet body
-        alpha = 0.14
-        lp = np.zeros(n, dtype=np.float32)
-        prev = 0.0
-        for i in range(n):
-            prev = prev + alpha * (float(noise[i]) - prev)
-            lp[i] = prev
+        lp = one_pole_lowpass(noise, 0.14)
         # Instant blowout POP! transient + sub shockwave
         pop_snap = np.sin(2 * np.pi * (1680.0 * np.exp(-t * 58.0) + 190.0) * t) * np.exp(-t * 36.0) * 1.15
         sub_kick = np.sin(2 * np.pi * (135.0 * np.exp(-t * 28.0) + 42.0) * t) * np.exp(-t * 12.0) * 1.05
@@ -357,12 +353,7 @@ def synth_sfx(sfx_type: str, dur: float = 0.35, rng=None) -> np.ndarray:
         decel = (1.0 - u) ** 0.78
         env = np.minimum(1.0, t / 0.06) * ((1.0 - u) ** 0.45)
         noise = rng.normal(0, 1, n).astype(np.float32)
-        alpha = 0.10
-        lp = np.zeros(n, dtype=np.float32)
-        prev = 0.0
-        for i in range(n):
-            prev = prev + alpha * (float(noise[i]) - prev)
-            lp[i] = prev
+        lp = one_pole_lowpass(noise, 0.10)
         hp = np.diff(noise, prepend=0.0)
         # Shudder modulation slowing down as wheel stops
         shudder_hz = 6.0 + 28.0 * decel
@@ -693,6 +684,8 @@ def main():
     parser.add_argument("--project", required=False)
     parser.add_argument("--export-library", action="store_true", help="Export all built-in SFX synths to assets/sfx_custom/*.wav")
     parser.add_argument("--overwrite", action="store_true", help="Overwrite existing files when using --export-library")
+    parser.add_argument("--skip-sfx", action="store_true", help="Skip generating stems/sfx.wav")
+    parser.add_argument("--skip-score", action="store_true", help="Skip generating stems/score.wav")
     args = parser.parse_args()
 
     if args.export_library:
@@ -704,7 +697,8 @@ def main():
         raise SystemExit("Missing required --project=<SLUG> (or pass --export-library)")
 
     proj_dir = ROOT / "projects" / args.project
-    bp_path = proj_dir / "blueprint.json"
+    bp_build = proj_dir / ".build" / "blueprint.json"
+    bp_path = bp_build if bp_build.exists() else (proj_dir / "blueprint.json")
     if not bp_path.exists():
         raise SystemExit(f"Missing blueprint.json: {bp_path}")
 
@@ -719,7 +713,7 @@ def main():
         custom = None
         f_rel = cue_obj.get("file")
         if f_rel:
-            for cand in [proj_dir / f_rel, proj_dir / "assets" / "sfx" / f_rel]:
+            for cand in [proj_dir / "input" / f_rel, proj_dir / f_rel, proj_dir / "assets" / "sfx" / f_rel]:
                 custom = read_wav_stereo_resample(cand)
                 if custom is not None:
                     return custom
@@ -733,118 +727,126 @@ def main():
                     return custom
         return None
 
-    # 1. Instant t=0.0s Hook SFX
-    hook = bp.get("hookSfx", {})
-    if hook.get("enabled", True):
-        htype = hook.get("type", "leak_hiss_snap")
-        hdur_explicit = float(hook["durationSec"]) if hook.get("durationSec") is not None else None
-        custom = resolve_sfx_file(hook, htype)
-        if custom is not None:
-            sig = trim_with_fade(custom, hdur_explicit)
-        else:
-            hdur = hdur_explicit if hdur_explicit is not None else DEFAULT_SFX_DURATIONS.get(htype, 0.35)
-            sig = synth_sfx(htype, hdur, rng)
-        mix_into(sfx_buf, sig, float(hook.get("time", 0.0)), float(hook.get("gain", 0.92)), float(hook.get("pan", 0.0)))
-
-    # 2. Scheduled SFX cues (supports per-cue custom WAV in projects/<SLUG>/assets/sfx/ or assets/sfx_custom/ + smart trim!)
-    for cue in bp.get("sfx", []):
-        stype = cue.get("type", "tick")
-        cdur_explicit = float(cue["durationSec"]) if cue.get("durationSec") is not None else None
-        custom = resolve_sfx_file(cue, stype)
-        if custom is not None:
-            sig = trim_with_fade(custom, cdur_explicit)
-        else:
-            cdur = cdur_explicit if cdur_explicit is not None else DEFAULT_SFX_DURATIONS.get(stype, 0.35)
-            sig = synth_sfx(stype, cdur, rng)
-        mix_into(sfx_buf, sig, float(cue.get("t", 0.0)), float(cue.get("gain", 0.7)), float(cue.get("pan", 0.0)))
-
-    # 3. Subtle pitched chime on spherical dye events (skips if disabled or colliding with manual SFX)
-    manual_sfx_times = [float(c.get("t", -99.0)) for c in bp.get("sfx", [])]
-    for d in bp.get("dyeEvents", []):
-        d_sfx = d.get("sfx")
-        if d_sfx is False or (isinstance(d_sfx, str) and d_sfx.strip().lower() == "none"):
-            continue
-        d_start = float(d.get("start", 0.0))
-        if any(abs(mt - d_start) <= 0.15 for mt in manual_sfx_times):
-            continue
-        custom = resolve_sfx_file({}, "dye_ping")
-        sig = trim_with_fade(custom, 0.45) if custom is not None else synth_sfx("dye_ping", 0.45, rng)
-        mix_into(sfx_buf, sig, d_start, 0.35, 0.0)
-
-    # 4. Automatic UI/mechanical SFX for time-windowed topCards[] (respects collision guard & per-card overrides)
-    hook_beat = bp.get("hookBeat", {})
-    hook_on = bool(hook_beat.get("enabled", False))
-    hook_s = float(hook_beat.get("start", 0.0))
-    hook_e = float(hook_beat.get("end", 2.6))
-    comps_list = bp.get("comparisons", [])
-
-    variant_defaults = {
-        "question": ("card_pop", 0.42, 0.20),
-        "fact": ("card_stamp", 0.48, 0.24),
-        "legend": ("card_legend", 0.40, 0.30),
-        "steps": ("step_tick", 0.38, 0.12),
-    }
-
-    for tc in bp.get("topCards", []):
-        sfx_opt = tc.get("sfx")
-        if sfx_opt is False or (isinstance(sfx_opt, str) and sfx_opt.strip().lower() == "none"):
-            continue
-        t_start = float(tc.get("start", 0.0))
-        t_end = float(tc.get("end", 0.0))
-        if t_end <= t_start:
-            continue
-        # Skip if suppressed visually by active hookBeat or comparison readout
-        if hook_on and hook_s <= t_start <= hook_e:
-            continue
-        if any(float(cp.get("start", -1.0)) <= t_start <= float(cp.get("end", -1.0)) for cp in comps_list):
-            continue
-
-        variant = str(tc.get("variant") or "fact").strip().lower()
-        def_type, def_gain, def_dur = variant_defaults.get(variant, ("card_stamp", 0.44, 0.22))
-        stype = sfx_opt if isinstance(sfx_opt, str) and sfx_opt.strip() else def_type
-        gain = float(tc.get("sfxGain", def_gain))
-        # Gently duck auto-card SFX if a manual mechanical SFX sits within +-0.12s
-        if any(abs(mt - t_start) <= 0.12 for mt in manual_sfx_times):
-            gain *= 0.60
-
-        custom = resolve_sfx_file({"file": tc.get("sfxFile")}, stype)
-        sig = trim_with_fade(custom, def_dur) if custom is not None else synth_sfx(stype, def_dur, rng)
-        mix_into(sfx_buf, sig, t_start, gain, float(tc.get("sfxPan", 0.0)))
-
-        # Progressive step ticks for variant="steps" with stepTimes[]
-        if variant == "steps" and isinstance(tc.get("stepTimes"), list):
-            for st_val in tc["stepTimes"]:
-                st = float(st_val)
-                if (t_start + 0.08) < st < (t_end - 0.05):
-                    custom_tick = resolve_sfx_file({}, "step_tick")
-                    tick_sig = trim_with_fade(custom_tick, 0.14) if custom_tick is not None else synth_sfx("step_tick", 0.11, rng)
-                    mix_into(sfx_buf, tick_sig, st, gain * 0.85, 0.0)
-
-    # 5. Automatic CRT TV-off zap SFX for realClips[] with exitStyle="tv_off" (skips if exitSfx=false or colliding)
-    for rc in bp.get("realClips", []):
-        if rc.get("exitStyle") != "tv_off":
-            continue
-        if rc.get("exitSfx") is False:
-            continue
-        rc_end = float(rc.get("end", 0.0))
-        exit_sec = float(rc.get("exitSec", 0.48))
-        zap_t = max(0.0, rc_end - exit_sec * 0.72)
-        if any(abs(mt - zap_t) <= 0.14 for mt in manual_sfx_times):
-            continue
-        custom_zap = resolve_sfx_file({"file": rc.get("exitSfxFile")}, "tv_off_zap")
-        zap_dur = max(0.36, exit_sec)
-        zap_sig = trim_with_fade(custom_zap, zap_dur) if custom_zap is not None else synth_sfx("tv_off_zap", zap_dur, rng)
-        mix_into(sfx_buf, zap_sig, zap_t, float(rc.get("exitSfxGain", 0.78)), 0.0)
-
-    score_buf = build_score(bp, duration, rng)
-
     out_dir = proj_dir / "out"
     stems_dir = out_dir / "stems"
-    write_wav_stereo(stems_dir / "sfx.wav", sfx_buf)
-    write_wav_stereo(stems_dir / "score.wav", score_buf)
-    export_srt(bp, out_dir / "subtitles.srt")
+    generated_parts = []
 
-    print(f"OK: Generated stems (sfx.wav, score.wav) + subtitles.srt in {out_dir}")
+    if not args.skip_sfx:
+        # 1. Instant t=0.0s Hook SFX
+        hook = bp.get("hookSfx", {})
+        if hook.get("enabled", True):
+            htype = hook.get("type", "leak_hiss_snap")
+            hdur_explicit = float(hook["durationSec"]) if hook.get("durationSec") is not None else None
+            custom = resolve_sfx_file(hook, htype)
+            if custom is not None:
+                sig = trim_with_fade(custom, hdur_explicit)
+            else:
+                hdur = hdur_explicit if hdur_explicit is not None else DEFAULT_SFX_DURATIONS.get(htype, 0.35)
+                sig = synth_sfx(htype, hdur, rng)
+            mix_into(sfx_buf, sig, float(hook.get("time", 0.0)), float(hook.get("gain", 0.92)), float(hook.get("pan", 0.0)))
+
+        # 2. Scheduled SFX cues (supports per-cue custom WAV in projects/<SLUG>/assets/sfx/ or assets/sfx_custom/ + smart trim!)
+        for cue in bp.get("sfx", []):
+            stype = cue.get("type", "tick")
+            cdur_explicit = float(cue["durationSec"]) if cue.get("durationSec") is not None else None
+            custom = resolve_sfx_file(cue, stype)
+            if custom is not None:
+                sig = trim_with_fade(custom, cdur_explicit)
+            else:
+                cdur = cdur_explicit if cdur_explicit is not None else DEFAULT_SFX_DURATIONS.get(stype, 0.35)
+                sig = synth_sfx(stype, cdur, rng)
+            mix_into(sfx_buf, sig, float(cue.get("t", 0.0)), float(cue.get("gain", 0.7)), float(cue.get("pan", 0.0)))
+
+        # 3. Subtle pitched chime on spherical dye events (skips if disabled or colliding with manual SFX)
+        manual_sfx_times = [float(c.get("t", -99.0)) for c in bp.get("sfx", [])]
+        for d in bp.get("dyeEvents", []):
+            d_sfx = d.get("sfx")
+            if d_sfx is False or (isinstance(d_sfx, str) and d_sfx.strip().lower() == "none"):
+                continue
+            d_start = float(d.get("start", 0.0))
+            if any(abs(mt - d_start) <= 0.15 for mt in manual_sfx_times):
+                continue
+            custom = resolve_sfx_file({}, "dye_ping")
+            sig = trim_with_fade(custom, 0.45) if custom is not None else synth_sfx("dye_ping", 0.45, rng)
+            mix_into(sfx_buf, sig, d_start, 0.35, 0.0)
+
+        # 4. Automatic UI/mechanical SFX for time-windowed topCards[] (respects collision guard & per-card overrides)
+        hook_beat = bp.get("hookBeat", {})
+        hook_on = bool(hook_beat.get("enabled", False))
+        hook_s = float(hook_beat.get("start", 0.0))
+        hook_e = float(hook_beat.get("end", 2.6))
+        comps_list = bp.get("comparisons", [])
+
+        variant_defaults = {
+            "question": ("card_pop", 0.42, 0.20),
+            "fact": ("card_stamp", 0.48, 0.24),
+            "legend": ("card_legend", 0.40, 0.30),
+            "steps": ("step_tick", 0.38, 0.12),
+        }
+
+        for tc in bp.get("topCards", []):
+            sfx_opt = tc.get("sfx")
+            if sfx_opt is False or (isinstance(sfx_opt, str) and sfx_opt.strip().lower() == "none"):
+                continue
+            t_start = float(tc.get("start", 0.0))
+            t_end = float(tc.get("end", 0.0))
+            if t_end <= t_start:
+                continue
+            if hook_on and hook_s <= t_start <= hook_e:
+                continue
+            if any(float(cp.get("start", -1.0)) <= t_start <= float(cp.get("end", -1.0)) for cp in comps_list):
+                continue
+
+            variant = str(tc.get("variant") or "fact").strip().lower()
+            def_type, def_gain, def_dur = variant_defaults.get(variant, ("card_stamp", 0.44, 0.22))
+            stype = sfx_opt if isinstance(sfx_opt, str) and sfx_opt.strip() else def_type
+            gain = float(tc.get("sfxGain", def_gain))
+            if any(abs(mt - t_start) <= 0.12 for mt in manual_sfx_times):
+                gain *= 0.60
+
+            custom = resolve_sfx_file({"file": tc.get("sfxFile")}, stype)
+            sig = trim_with_fade(custom, def_dur) if custom is not None else synth_sfx(stype, def_dur, rng)
+            mix_into(sfx_buf, sig, t_start, gain, float(tc.get("sfxPan", 0.0)))
+
+            if variant == "steps" and isinstance(tc.get("stepTimes"), list):
+                for st_val in tc["stepTimes"]:
+                    st = float(st_val)
+                    if (t_start + 0.08) < st < (t_end - 0.05):
+                        custom_tick = resolve_sfx_file({}, "step_tick")
+                        tick_sig = trim_with_fade(custom_tick, 0.14) if custom_tick is not None else synth_sfx("step_tick", 0.11, rng)
+                        mix_into(sfx_buf, tick_sig, st, gain * 0.85, 0.0)
+
+        # 5. Automatic CRT TV-off zap SFX for realClips[] with exitStyle="tv_off" (skips if exitSfx=false or colliding)
+        for rc in bp.get("realClips", []):
+            if rc.get("exitStyle") != "tv_off":
+                continue
+            if rc.get("exitSfx") is False:
+                continue
+            rc_end = float(rc.get("end", 0.0))
+            exit_sec = float(rc.get("exitSec", 0.48))
+            zap_t = max(0.0, rc_end - exit_sec * 0.72)
+            if any(abs(mt - zap_t) <= 0.14 for mt in manual_sfx_times):
+                continue
+            custom_zap = resolve_sfx_file({"file": rc.get("exitSfxFile")}, "tv_off_zap")
+            zap_dur = max(0.36, exit_sec)
+            zap_sig = trim_with_fade(custom_zap, zap_dur) if custom_zap is not None else synth_sfx("tv_off_zap", zap_dur, rng)
+            mix_into(sfx_buf, zap_sig, zap_t, float(rc.get("exitSfxGain", 0.78)), 0.0)
+
+        write_wav_stereo(stems_dir / "sfx.wav", sfx_buf)
+        generated_parts.append("sfx.wav")
+
+    if not args.skip_score:
+        score_buf = build_score(bp, duration, rng)
+        write_wav_stereo(stems_dir / "score.wav", score_buf)
+        generated_parts.append("score.wav")
+
+    srt_path = out_dir / "subtitles.srt"
+    if not srt_path.exists() or not (args.skip_sfx and args.skip_score):
+        export_srt(bp, srt_path)
+        generated_parts.append("subtitles.srt")
+
+    label = ", ".join(generated_parts) if generated_parts else "none (skipped)"
+    print(f"OK: Generated ({label}) in {out_dir}")
 
 
 if __name__ == "__main__":

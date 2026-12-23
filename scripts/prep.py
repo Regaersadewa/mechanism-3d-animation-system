@@ -5,7 +5,8 @@
 #   3) Aligns single-file 2-speaker audio against [LEO | ...] / [ASKER | ...] script.txt
 #      (or uses exact segments.json if exported by custom TTS app)
 #   4) Generates strictly speaker-gated 24 fps vo_envelope.json, timestamps.json,
-#      blueprint.auto.json (locked duration + clean chunked subtitles), and timeline.txt.
+#      blueprint.auto.json (locked duration + clean chunked subtitles), timeline.txt,
+#      and an empty song-credit.txt placeholder (if not already present).
 #
 # Usage:
 #   npm run prep                                (auto-scan all pending projects)
@@ -19,6 +20,7 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -75,6 +77,10 @@ def parse_tts_script(script_path: Path):
         if not line:
             continue
 
+        # Skip header/divider lines such as "=== PROJECT: slug ==="
+        if re.match(r"^={2,}", line):
+            continue
+
         # [pause 0.5s]
         if re.match(r"^\[pause\s+[\d.]+\s*s?\]$", line, flags=re.IGNORECASE):
             continue
@@ -116,47 +122,64 @@ def parse_tts_script(script_path: Path):
 # ---------------------------------------------------------------------------
 # 2. Audio Discovery & FFmpeg Normalization
 # ---------------------------------------------------------------------------
+def resolve_existing(preferred: Path, fallback: Path) -> Path:
+    if preferred.exists():
+        return preferred
+    if fallback.exists():
+        return fallback
+    return preferred
+
+
+def is_non_vo_stem(stem: str) -> bool:
+    low = stem.lower()
+    return (
+        low == "bgm"
+        or low.startswith(("bgm_", "bgm-", "custom_bgm"))
+        or low == "sfx"
+        or low.startswith(("sfx_", "sfx-", "custom_sfx"))
+    )
+
+
 def find_project_audio(proj_dir: Path):
     """
-    Detects either:
+    Detects either (searching input/ first, then legacy project root):
       - dual stems: audio_leo.* + audio_asker.*
-      - single merged file: audio.wav / audio.mp3 / audio.m4a / ... (or any non-BGM audio file)
+      - single merged file: audio.wav / audio.mp3 / audio.m4a / ... (or any non-BGM/non-SFX audio file)
     """
-    leo_path = None
-    asker_path = None
-    for ext in AUDIO_EXTS:
-        p = proj_dir / f"audio_leo{ext}"
-        if p.exists():
-            leo_path = p
-            break
-    for ext in AUDIO_EXTS:
-        p = proj_dir / f"audio_asker{ext}"
-        if p.exists():
-            asker_path = p
-            break
+    search_dirs = [proj_dir / "input", proj_dir]
+    for sdir in search_dirs:
+        if not sdir.exists():
+            continue
+        leo_path = None
+        asker_path = None
+        for ext in AUDIO_EXTS:
+            p = sdir / f"audio_leo{ext}"
+            if p.exists():
+                leo_path = p
+                break
+        for ext in AUDIO_EXTS:
+            p = sdir / f"audio_asker{ext}"
+            if p.exists():
+                asker_path = p
+                break
 
-    if leo_path and asker_path:
-        return {"mode": "dual", "leo": leo_path, "asker": asker_path}
+        if leo_path and asker_path:
+            return {"mode": "dual", "leo": leo_path, "asker": asker_path}
 
-    for ext in [".wav", ".mp3", ".m4a", ".flac", ".ogg", ".aac"]:
-        p = proj_dir / f"audio{ext}"
-        if p.exists():
-            return {"mode": "single", "file": p}
+        for ext in [".wav", ".mp3", ".m4a", ".flac", ".ogg", ".aac"]:
+            p = sdir / f"audio{ext}"
+            if p.exists():
+                return {"mode": "single", "file": p}
 
-    # Fallback: pick any single audio file in root of project folder (excluding bgm.* & custom_bgm*)
-    def is_bgm_stem(stem: str) -> bool:
-        low = stem.lower()
-        return low == "bgm" or low.startswith(("bgm_", "bgm-", "custom_bgm"))
-
-    candidates = [
-        p
-        for p in sorted(proj_dir.iterdir())
-        if p.is_file()
-        and p.suffix.lower() in AUDIO_EXTS
-        and not is_bgm_stem(p.stem)
-    ]
-    if candidates:
-        return {"mode": "single", "file": candidates[0]}
+        candidates = [
+            p
+            for p in sorted(sdir.iterdir())
+            if p.is_file()
+            and p.suffix.lower() in AUDIO_EXTS
+            and not is_non_vo_stem(p.stem)
+        ]
+        if candidates:
+            return {"mode": "single", "file": candidates[0]}
 
     return None
 
@@ -204,10 +227,12 @@ def read_wav_mono_float(wav_path: Path):
 
 def ensure_canonical_audio_wav(src: Path, proj_dir: Path) -> Path:
     """
-    Ensures projects/<slug>/audio.wav exists as standard 48kHz stereo PCM16 WAV
+    Ensures projects/<slug>/input/audio.wav exists as standard 48kHz stereo PCM16 WAV
     so mix_audio.mjs and browser dev preview always work seamlessly.
     """
-    canonical = proj_dir / "audio.wav"
+    input_dir = proj_dir / "input"
+    input_dir.mkdir(parents=True, exist_ok=True)
+    canonical = input_dir / "audio.wav"
     needs_convert = False
 
     if src.resolve() != canonical.resolve():
@@ -222,7 +247,7 @@ def ensure_canonical_audio_wav(src: Path, proj_dir: Path) -> Path:
             needs_convert = True
 
     if needs_convert:
-        tmp_out = proj_dir / "_audio_pcm16_tmp.wav"
+        tmp_out = input_dir / "_audio_pcm16_tmp.wav"
         ffmpeg_to_pcm16_wav(src, tmp_out, sample_rate=48000, channels=2)
         os.replace(tmp_out, canonical)
 
@@ -303,7 +328,7 @@ class WhisperRunner:
 # 4. Speaker Alignment (segments.json OR script.txt SequenceMatcher)
 # ---------------------------------------------------------------------------
 def load_segments_json(proj_dir: Path):
-    seg_path = proj_dir / "segments.json"
+    seg_path = resolve_existing(proj_dir / "input" / "segments.json", proj_dir / "segments.json")
     if not seg_path.exists():
         return None
     try:
@@ -755,6 +780,106 @@ def build_timeline_txt(project_slug: str, audio_dur: float, locked_dur: float, a
 # ---------------------------------------------------------------------------
 # 8. Per-Project Execution & Batch Auto-Discovery
 # ---------------------------------------------------------------------------
+def export_srt_chunks(subtitle_chunks, out_path: Path):
+    def fmt(sec: float) -> str:
+        ms = int(round(max(0.0, float(sec)) * 1000))
+        h = ms // 3600000
+        m = (ms % 3600000) // 60000
+        s = (ms % 60000) // 1000
+        rem = ms % 1000
+        return f"{h:02d}:{m:02d}:{s:02d},{rem:03d}"
+
+    lines = []
+    for idx, chunk in enumerate(subtitle_chunks or [], start=1):
+        text = " ".join(str(w.get("w", "")).strip() for w in chunk.get("words", [])).strip()
+        if not text:
+            continue
+        lines.append(f"{idx}\n{fmt(chunk['start'])} --> {fmt(chunk['end'])}\n{text}\n")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text("\n".join(lines), encoding="utf-8")
+
+
+def probe_bgm_credit(proj_dir: Path) -> str:
+    bgm_names = [
+        "bgm.wav", "bgm.mp3", "bgm.m4a", "bgm.flac", "bgm.ogg",
+        "custom_bgm.wav", "custom_bgm.mp3", "custom_bgm.m4a", "custom_bgm.flac", "custom_bgm.ogg",
+    ]
+    bgm_path = None
+    for sdir in [proj_dir / "input", proj_dir, proj_dir / "assets" / "bgm"]:
+        if not sdir.exists():
+            continue
+        for name in bgm_names:
+            cand = sdir / name
+            if cand.exists() and cand.stat().st_size > 0:
+                bgm_path = cand
+                break
+        if bgm_path is not None:
+            break
+    if bgm_path is None:
+        return ""
+    try:
+        res = subprocess.run(
+            ["ffprobe", "-v", "quiet", "-print_format", "json", "-show_format", str(bgm_path)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if res.returncode != 0 or not res.stdout:
+            return ""
+        tags = json.loads(res.stdout).get("format", {}).get("tags", {}) or {}
+        lower_tags = {str(k).lower(): str(v).strip() for k, v in tags.items()}
+        comment = lower_tags.get("comment-eng") or lower_tags.get("comment") or ""
+        if comment and ("song:" in comment.lower() or "music provided by" in comment.lower()):
+            return comment.replace("\r\n", "\n").strip() + "\n"
+        title = lower_tags.get("title", "")
+        artist = lower_tags.get("artist", "")
+        if artist and title:
+            return f"Song: {title if artist.lower() in title.lower() else f'{artist} - {title}'}\n"
+        if title:
+            return f"Song: {title}\n"
+    except Exception:
+        return ""
+    return ""
+
+
+def find_node_bin() -> str | None:
+    node = shutil.which("node")
+    if node:
+        return node
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        fnm_root = Path(appdata) / "fnm" / "node-versions"
+        if fnm_root.exists():
+            matches = sorted(fnm_root.glob("*/installation/node.exe"), reverse=True)
+            if matches:
+                return str(matches[0])
+    return None
+
+
+def run_youtube_meta_hook(slug: str) -> bool:
+    script = ROOT / "scripts" / "youtube_meta.mjs"
+    if not script.exists():
+        return False
+    node_bin = find_node_bin()
+    if not node_bin:
+        return False
+    try:
+        res = subprocess.run(
+            [node_bin, str(script), f"--project={slug}"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if res.stderr:
+            print(res.stderr.strip())
+        return res.returncode == 0
+    except Exception as exc:
+        print(f"  [WARN] youtube_meta hook gagal dijalankan: {exc}")
+        return False
+
+
 def process_project(proj_dir: Path, runner: WhisperRunner, tail_sec: float):
     slug = proj_dir.name
     audio_info = find_project_audio(proj_dir)
@@ -762,7 +887,7 @@ def process_project(proj_dir: Path, runner: WhisperRunner, tail_sec: float):
         print(f"  [SKIP] {slug}: tidak ditemukan file audio.")
         return False
 
-    script_path = proj_dir / "script.txt"
+    script_path = resolve_existing(proj_dir / "input" / "script.txt", proj_dir / "script.txt")
     script_tokens = parse_tts_script(script_path)
     custom_segments = load_segments_json(proj_dir)
     # Do NOT pass opening dialogue as initial_prompt: Whisper treats initial_prompt as
@@ -841,10 +966,30 @@ def process_project(proj_dir: Path, runner: WhisperRunner, tail_sec: float):
         "asker": env_asker,
     }
 
-    (proj_dir / "timestamps.json").write_text(json.dumps(timestamps_payload, indent=2), encoding="utf-8")
-    (proj_dir / "vo_envelope.json").write_text(json.dumps(envelope_payload), encoding="utf-8")
-    (proj_dir / "blueprint.auto.json").write_text(json.dumps(bp_auto, indent=2), encoding="utf-8")
-    (proj_dir / "timeline.txt").write_text(timeline_txt, encoding="utf-8")
+    build_dir = proj_dir / ".build"
+    input_dir = proj_dir / "input"
+    build_dir.mkdir(parents=True, exist_ok=True)
+    input_dir.mkdir(parents=True, exist_ok=True)
+
+    (build_dir / "timestamps.json").write_text(json.dumps(timestamps_payload, indent=2), encoding="utf-8")
+    (build_dir / "vo_envelope.json").write_text(json.dumps(envelope_payload), encoding="utf-8")
+    (build_dir / "blueprint.auto.json").write_text(json.dumps(bp_auto, indent=2), encoding="utf-8")
+    (build_dir / "timeline.txt").write_text(timeline_txt, encoding="utf-8")
+    export_srt_chunks(subtitle_chunks, proj_dir / "out" / "subtitles.srt")
+
+    credit_candidates = [
+        input_dir / "song-credit.txt",
+        input_dir / "song_credit.txt",
+        proj_dir / "song-credit.txt",
+        proj_dir / "song_credit.txt",
+    ]
+    created_credit = False
+    if not any(c.exists() for c in credit_candidates):
+        probed_credit = probe_bgm_credit(proj_dir)
+        (input_dir / "song-credit.txt").write_text(probed_credit, encoding="utf-8")
+        created_credit = True
+
+    meta_updated = run_youtube_meta_hook(slug)
 
     leo_words = sum(1 for w in aligned if w["speaker"] == "leo")
     asker_words = sum(1 for w in aligned if w["speaker"] == "asker")
@@ -854,14 +999,25 @@ def process_project(proj_dir: Path, runner: WhisperRunner, tail_sec: float):
         f"Kata: {len(aligned)} (LEO={leo_words}, ASKER={asker_words}, via {align_src}) | "
         f"Chunks={len(subtitle_chunks)}"
     )
-    print(f"  [OK] Output: timestamps.json, vo_envelope.json, blueprint.auto.json, timeline.txt")
+    outputs = [
+        ".build/timestamps.json",
+        ".build/vo_envelope.json",
+        ".build/blueprint.auto.json",
+        ".build/timeline.txt",
+        "out/subtitles.srt",
+    ]
+    if created_credit:
+        outputs.append("input/song-credit.txt")
+    if meta_updated:
+        outputs.append("out/youtube-metadata.txt")
+    print(f"  [OK] Output: {', '.join(outputs)}")
     return True
 
 
 def needs_prep(proj_dir: Path, force: bool) -> bool:
     if force:
         return True
-    auto_bp = proj_dir / "blueprint.auto.json"
+    auto_bp = resolve_existing(proj_dir / ".build" / "blueprint.auto.json", proj_dir / "blueprint.auto.json")
     if not auto_bp.exists():
         return True
     out_mtime = auto_bp.stat().st_mtime
@@ -875,15 +1031,16 @@ def needs_prep(proj_dir: Path, force: bool) -> bool:
     else:
         watched.append(audio_info["file"])
     for extra in ["script.txt", "segments.json"]:
-        ep = proj_dir / extra
-        if ep.exists():
-            watched.append(ep)
+        for sdir in [proj_dir / "input", proj_dir]:
+            ep = sdir / extra
+            if ep.exists():
+                watched.append(ep)
 
     return any(p.stat().st_mtime > out_mtime for p in watched)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Batch VO prep -> timestamps, speaker-gated envelope, blueprint.auto.json & timeline.txt")
+    parser = argparse.ArgumentParser(description="Batch VO prep -> timestamps, speaker-gated envelope, blueprint.auto.json, timeline.txt & song-credit.txt")
     parser.add_argument("--project", default=None, help="Process a specific project folder inside projects/")
     parser.add_argument("--force", action="store_true", help="Re-process even if blueprint.auto.json is up to date")
     parser.add_argument("--model", default="base", help="Whisper model size (tiny, base, small, medium)")

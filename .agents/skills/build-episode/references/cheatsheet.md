@@ -7,7 +7,7 @@ Referensi ringkas ini diekstrak langsung dari `engine/`, `scripts/`, dan `assets
 ## 1. Kontrak `scene.js` & `createCelMaterial`
 
 ```js
-export function createScene({ THREE, blueprint, theme, gears, vfx, createCelMaterial }) {
+export function createScene({ THREE, blueprint, theme, gears, vfx, math, addMesh, createCelMaterial }) {
   const GEOM = { /* single source of truth untuk semua dimensi & koordinat */ };
   const cuttablePairs = [];
   const flowStreams = [];
@@ -75,6 +75,13 @@ Semua helper sudah memakai `bevelEnabled: false`, normal menghadap luar, dan din
 - `gears.cylinderBore(THREE, rOut, rIn, height, segs = 40, { centerY = true })` -> silinder berlubang vertikal (sumbu Y), tebal otomatis `>= 0.06`
 - `gears.spiralStrip(THREE, turns, rIn, rOut, width = 0.08, height = 0.14, segsPerTurn = 36)` -> pegas spiral pipih
 - `gears.teardropGeometry(THREE, radius = 0.09, length = 0.28, radialSegments = 16)` -> `LatheGeometry` tetesan fluida (ujung tumpul di `+Y`, ekor di `-Y`)
+- `gears.coilSpring(THREE, { radius, wireRadius, height, turns, tubularSegs?, radialSegs = 10, centerY = true })` -> `TubeGeometry` pegas heliks dengan ujung datar
+- `gears.hexBolt(THREE, pair, { headRadius, headHeight, shaftRadius, shaftLength, washerRadius = 0, washerHeight = 0.03, axis = 'z' })` -> `THREE.Group` baut heksagonal + washer + `userData.ndMat`
+- `gears.cutawayShellPair(THREE, { rOut, rIn, height, splitAngleRad = 0, segs = 36, centerY = true, axis = 'y'|'z', splitZ = 0 })` -> `{ frontGeom, backGeom }` (`+Z` cuttable vs `-Z` solid)
+
+### Helper Konteks `scene.js` Tambahan
+- `math.clamp(v, lo, hi)`, `math.lerp(a, b, u)`, `math.smoothstep(e0, e1, x)`
+- `addMesh(parent, geom, pair, pos?, rot?, name?)` -> membuat `THREE.Mesh` dengan `userData.ndMat` otomatis dan langsung menambahkan ke `parent`
 
 ---
 
@@ -179,3 +186,16 @@ Untuk menghasilkan klip ilustratif PBR 3D (tanpa artefak AI) bagi `realClips[]`,
   - `pbr.createKnurledMetalMaps({ base, hi, dark })` -> `{ map, bumpMap }`
   - `pbr.createHazardStripeTexture({ label })` -> `CanvasTexture`
   - `pbr.createCastIronMaps({ base, stencil, accentBar, seed })` -> `{ map, bumpMap }`
+  - `pbr.setupLighting(scene, 'workshop' | 'hoistway' | 'tarmac' | 'studio', opts?)` -> `{ hemi, key, fill, rim, accent }`
+  - `pbr.createStandardMaterials({ seedOffset, castStencil, castAccent, hazardLabel })` -> `{ chrome, darkSteel, castIron, knurled, brass, concrete, hazard, redTool }`
+  - `pbr.addHexBolt(parent, mat, x, y, z, r = 0.085, depth = 0.06, rotX = PI/2)` -> `THREE.Group`
+  - `pbr.createSparks({ count, seed, color, streakLen, gravity })` -> `{ group, update(t, burstStartSec, intensity, origin) }`
+  - `pbr.projectToScreen(vec3, camera, w, h)` -> `{ x, y }`
+
+---
+
+## 6. Perintah Produktivitas Cepat (Scaffold, Cleanup & Safe-Zone)
+- `npm run scaffold -- <SLUG> [--dry-run] [--force] [--theme=<preset>]` — buat starter `director.json` sinkron otomatis dari `.build/blueprint.auto.json` & `.build/timeline.txt` (termasuk `asker[] peek_in`, `speedPreset`, `silenceDrops`, `gridAuditTimes`).
+- `npm run clean -- <SLUG | --all> [--dry-run] [--keep-cache]` — bersihkan `out/stems/*.wav`, `out/.clip_cache/`, dan `*_preview.mp4`.
+- **Safe-Zone Preview:** tekan **`S`** atau tombol **`Safe-Zone (S)`** saat `npm run preview` untuk menampilkan batas tombol kanan YouTube Shorts (`x>890`, `y: 920–1620`) dan bawah (`y>1520`); otomatis tersembunyi saat `?render=1`.
+- **Parallel Render:** `npm run render-one -- <SLUG> --workers=2` (default `2` untuk produksi non-fast; pakai `--workers=1` jika VRAM ketat).

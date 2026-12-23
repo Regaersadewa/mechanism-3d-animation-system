@@ -178,6 +178,9 @@ export function createOverlay(THREE, blueprint, voEnvelope, cutoutRig, opts = {}
     const labelItems = (blueprint.labels || []).map((lbl) => {
         const el = document.createElement('div');
         el.className = 'part-label';
+        if (String(lbl.title || '').trim().length > 15) {
+            el.classList.add('long-title');
+        }
         const dotCol = palette[lbl.system] || accent;
         el.innerHTML = `
       <div class="part-label-head">
@@ -203,8 +206,31 @@ export function createOverlay(THREE, blueprint, voEnvelope, cutoutRig, opts = {}
         dot.setAttribute('stroke-width', '2');
         svgEl.appendChild(dot);
 
-        return { cfg: lbl, el, headEl: el.querySelector('.part-label-head'), path, dot };
+        return {
+            cfg: lbl,
+            el,
+            headEl: el.querySelector('.part-label-head'),
+            path,
+            dot,
+            lastDimmed: null,
+            sizeCache: { normal: null, dimmed: null }
+        };
     });
+
+    function getCachedLabelMetrics(item, isDimmed) {
+        const key = isDimmed ? 'dimmed' : 'normal';
+        if (item.sizeCache[key]) return item.sizeCache[key];
+        const prevDim = item.el.classList.contains('dimmed');
+        item.el.classList.toggle('dimmed', isDimmed);
+        item.el.style.left = '0px';
+        const w = Math.min(344, Math.max(140, item.el.offsetWidth || 260));
+        const h = Math.max(64, item.el.offsetHeight || 96);
+        const headBottom = item.headEl.offsetTop + item.headEl.offsetHeight;
+        if (prevDim !== isDimmed) item.el.classList.toggle('dimmed', prevDim);
+        const measured = { w, h, headBottom };
+        item.sizeCache[key] = measured;
+        return measured;
+    }
 
     // 2b. Pre-build Live Mechanical Telemetry Gauges (dial / bar / counter)
     const DIAL_ARC_LEN = Math.PI * 72; // 226.1947
@@ -640,12 +666,13 @@ export function createOverlay(THREE, blueprint, voEnvelope, cutoutRig, opts = {}
             }
 
             const isDimmed = c.dimAt !== undefined && t >= c.dimAt;
-            item.el.classList.toggle('dimmed', isDimmed);
+            if (item.lastDimmed !== isDimmed) {
+                item.el.classList.toggle('dimmed', isDimmed);
+                item.lastDimmed = isDimmed;
+            }
 
-            // Reset left to 0 before reading offsetWidth so right-edge positioning never squishes measurement
-            item.el.style.left = '0px';
-            const boxW = Math.min(344, Math.max(140, item.el.offsetWidth || 260));
-            const boxH = Math.max(64, item.el.offsetHeight || 96);
+            // Read cached label metrics once per normal/dimmed state (zero forced reflow per frame)
+            const { w: boxW, h: boxH, headBottom } = getCachedLabelMetrics(item, isDimmed);
             const pin = c.pinPos || [0.72, 0.28];
 
             let rawBx;
@@ -683,7 +710,6 @@ export function createOverlay(THREE, blueprint, voEnvelope, cutoutRig, opts = {}
             // Underline leader strictly inside the gap between .part-label-head and .part-label-line
             // Path starts at 3D anchor (sx, sy) -> nearest outer edge -> far inner edge so dashoffset shoots outward!
             const padX = isDimmed ? 12 : 15;
-            const headBottom = item.headEl.offsetTop + item.headEl.offsetHeight;
             const lineY = by + headBottom + 6;
             const boxCenterX = bx + boxW * 0.5;
             const anchorOnRight = sx > boxCenterX;

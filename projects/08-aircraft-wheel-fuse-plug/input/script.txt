@@ -1,0 +1,31 @@
+[LEO | relaxed workshop friend, close-mic warmth, flat casual pace]
+An airplane wheel carries a plug built to melt.
+[ASKER | squinting disbelief, everyday voice, quick clipped rhythm]
+Melt? In a wheel? Who signed off on that?
+[LEO | unbothered explainer, dry warm tone, steady pace]
+Someone who's watched brakes cook.
+<clears throat> Abort a takeoff at high speed, and they turn all that motion into heat.
+[ASKER | impatient curiosity, casual tone, short beat]
+Okay, hot brakes. So?
+[LEO | patient engineer, low calm voice, measured rhythm]
+The heat creeps into the wheel and tire.
+The nitrogen inside can't expand much, so pressure climbs.
+[ASKER | arms-crossed confidence, matter-of-fact tone, brisk delivery]
+Build a tougher tire.
+[LEO | gentle correction, close-mic calm, deliberate pace]
+<clears throat> Tougher wheel too? Hot aluminum gets weaker while the gas pushes harder.
+[pause 0.8s]
+[ASKER | ]
+<excited> So strength loses.
+[LEO | quiet reveal, warm grounded tone, unhurried cadence]
+So the plug has a soft metal core.
+At its set temperature, it melts, the gas shoves it out, and the tire goes flat.
+[pause 0.6s]
+[ASKER | relieved assumption, lighter everyday tone, easy pace]
+And once the plane's parked, you're safe.
+[LEO | sober caution, firm low voice, slow clear rhythm]
+Not yet. Heat keeps soaking outward from those brakes, long after the wheels stop.
+[ASKER | half impressed, rueful tone, relaxed delivery]
+So a flat tire is the good ending.
+[LEO | dry agreement, soft close-mic voice, brief pause-like pace]
+That day, yes.

@@ -1,0 +1,30 @@
+[LEO | relaxed workshop friend, close-mic warmth, dry casual pace]
+A torque wrench clicks at exactly the right force.
+[ASKER | mildly startled reaction, everyday voice, quick natural cadence]
+Clicks? It felt like something broke.
+[LEO | calm curious engineer, warm low tone, steady analytical pace]
+Inside the handle, a heavy spring presses a steel block against the lever.
+[ASKER | puzzled interruption, casual tone, short clipped rhythm]
+Okay, a spring. So what?
+[LEO | patient demonstrator, close-mic calm, slow deliberate rhythm]
+Your pull travels up the lever and tries to tip that block off its flat edge.
+The spring says no.
+[pause 0.6s]
+[ASKER | leaning in, curious everyday voice, quick beat]
+And when you win?
+[LEO | quiet reveal, grounded warm tone, unhurried cadence]
+The block flips, and the lever slaps the hollow wall.
+That knock is the click.
+[ASKER | skeptical guess, casual tone, brisk rhythm]
+So it locks up and protects the bolt?
+[LEO | dry amused correction, relaxed voice, easy pace]
+Nothing locks. <chuckle> Keep pulling, and you'll still over-tighten that bolt.
+[pause 0.8s]
+[ASKER | dawning realization, lighter tone, slower rhythm]
+So the click is just a warning.
+[LEO | calm steady cadence, clear explanatory tone, measured pace]
+A mechanical one. Twisting the grip squeezes the spring tighter, which raises the force needed to trip it.
+[ASKER | amused appreciation, relaxed everyday voice, easy rhythm]
+No batteries, no sensors.
+[LEO | dry satisfaction on the payoff, close-mic warmth, understated pace]
+Just a spring, a steel block, and a hollow wall.    

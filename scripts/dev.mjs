@@ -6,7 +6,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { ROOT, resolveProject, ensureBlueprintCompiled } from './resolve_project.mjs';
+import { ROOT, resolveProject, ensureBlueprintCompiled, getProjectPaths } from './resolve_project.mjs';
 import { prepareRealClipCaches, serveFileWithRange, isPathInsideRoot } from './clip_cache.mjs';
 import { SPEED_PRESETS } from './speedup.mjs';
 
@@ -17,7 +17,7 @@ const basePort = portArg ? parseInt(portArg.split('=')[1], 10) : 4173;
 
 ensureBlueprintCompiled(project);
 
-const bpPath = path.join(ROOT, 'projects', project, 'blueprint.json');
+const bpPath = getProjectPaths(project).blueprint;
 if (fs.existsSync(bpPath)) {
     try {
         const bp = JSON.parse(fs.readFileSync(bpPath, 'utf-8'));

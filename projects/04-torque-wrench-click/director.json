@@ -1,0 +1,939 @@
+{
+  "hookBeat": {
+    "enabled": true,
+    "start": 0.0,
+    "end": 3.55,
+    "headline": "WHY A TORQUE WRENCH CLICKS",
+    "accentWords": [
+      "TORQUE",
+      "CLICKS"
+    ],
+    "mode": "in_media_res_failure",
+    "rewindToSec": null,
+    "scaleHint": null
+  },
+  "hookSfx": {
+    "enabled": true,
+    "time": 0.0,
+    "type": "hook_snap",
+    "durationSec": 0.28,
+    "pan": 0.0,
+    "gain": 0.85,
+    "file": null
+  },
+  "audioTheme": "workshop_perc",
+  "bgm": {
+    "mode": "auto",
+    "file": null,
+    "startOffsetSec": 0.0,
+    "loop": true,
+    "targetLufs": -24.0,
+    "volumeDb": 0.0,
+    "voDuckDb": -10.0,
+    "sfxVoDuckDb": -6.5,
+    "sfxPresenceCarveDb": -3.5,
+    "presenceCarveDb": -4.5,
+    "fadeInSec": 0.12,
+    "fadeOutSec": 0.18,
+    "respectSilenceDrops": true,
+    "blendScoreGain": 0.3,
+    "sfxGain": 1.25
+  },
+  "audioStates": [
+    {
+      "start": 0.0,
+      "end": 6.0,
+      "state": "fault"
+    },
+    {
+      "start": 6.0,
+      "end": 26.9,
+      "state": "neutral"
+    },
+    {
+      "start": 26.9,
+      "end": 43.4,
+      "state": "fault"
+    },
+    {
+      "start": 43.4,
+      "end": 60.96,
+      "state": "solved"
+    }
+  ],
+  "silenceDrops": [
+    {
+      "start": 5.86,
+      "end": 6.32,
+      "floorDb": -42
+    },
+    {
+      "start": 26.55,
+      "end": 26.92,
+      "floorDb": -44
+    },
+    {
+      "start": 37.90,
+      "end": 38.75,
+      "floorDb": -42
+    }
+  ],
+  "ending": {
+    "mode": "hold_clean",
+    "loopMatchPose": false,
+    "loopPhaseCycles": 1,
+    "loopCloseStartSec": 60.4,
+    "loopTailFoldSec": 0.08
+  },
+  "postProcess": {
+    "speedPreset": "shorts",
+    "speed": null,
+    "targetSec": null,
+    "fps": null,
+    "replace": false
+  },
+  "theme": "blueprint_dark",
+  "staging": {
+    "enabled": true,
+    "preset": "auto",
+    "props": true
+  },
+  "background": {
+    "style": "blueprint_grid",
+    "patternOpacity": 0.24,
+    "patternScale": 52,
+    "spotStrength": 0.18,
+    "vignette": 0.26,
+    "grain": 0.024,
+    "parallax": 0.14,
+    "frame": true
+  },
+  "subtitlesStyle": {
+    "bottomPct": 26
+  },
+  "palette": {
+    "materials": {
+      "frameAlloy": "#C2C7CE",
+      "darkSteel": "#4B5360",
+      "machinedSteel": "#8C949F",
+      "keySteel": "#D5DCE4",
+      "brassHardware": "#CCA95C"
+    }
+  },
+  "systems": {
+    "energy": "Heavy Coil Spring",
+    "transmission": "Internal Lever",
+    "control": "Micrometer Grip",
+    "accent": "Steel Click Block"
+  },
+  "masterClock": [
+    {
+      "t": 0.0,
+      "speed": 1.0
+    },
+    {
+      "t": 26.9,
+      "speed": 0.35
+    },
+    {
+      "t": 33.9,
+      "speed": 1.0
+    },
+    {
+      "t": 60.96,
+      "speed": 1.0
+    }
+  ],
+  "cameraKeys": [
+    {
+      "t": 0.0,
+      "pos": [0.0, 4.10, 15.2],
+      "target": [0.0, 3.85, 0.0],
+      "vScale": 2.18,
+      "ease": "smooth"
+    },
+    {
+      "t": 3.55,
+      "pos": [0.0, 3.85, 14.8],
+      "target": [0.0, 3.55, 0.0],
+      "vScale": 2.16,
+      "ease": "smooth"
+    },
+    {
+      "t": 3.85,
+      "pos": [0.45, 3.45, 13.8],
+      "target": [0.0, 3.15, 0.0],
+      "vScale": 2.14,
+      "ease": "smooth"
+    },
+    {
+      "t": 5.85,
+      "pos": [0.55, 3.45, 13.5],
+      "target": [0.0, 3.15, 0.0],
+      "vScale": 2.14,
+      "ease": "smooth"
+    },
+    {
+      "t": 6.45,
+      "pos": [1.25, 3.45, 8.8],
+      "target": [-0.08, 3.10, 0.0],
+      "vScale": 1.98,
+      "ease": "punch_in"
+    },
+    {
+      "t": 11.8,
+      "pos": [1.45, 3.55, 8.4],
+      "target": [-0.08, 3.15, 0.0],
+      "vScale": 1.95,
+      "ease": "smooth"
+    },
+    {
+      "t": 14.0,
+      "pos": [1.10, 3.85, 7.4],
+      "target": [-0.10, 3.60, 0.0],
+      "vScale": 1.92,
+      "ease": "punch_in"
+    },
+    {
+      "t": 22.8,
+      "pos": [1.20, 3.15, 7.0],
+      "target": [-0.06, 3.05, 0.0],
+      "vScale": 1.90,
+      "ease": "snap"
+    },
+    {
+      "t": 26.8,
+      "pos": [0.95, 3.70, 6.45],
+      "target": [-0.10, 3.50, 0.0],
+      "vScale": 1.88,
+      "ease": "punch_in"
+    },
+    {
+      "t": 33.9,
+      "pos": [1.10, 3.85, 6.85],
+      "target": [-0.10, 3.65, 0.0],
+      "vScale": 1.90,
+      "ease": "smooth"
+    },
+    {
+      "t": 36.6,
+      "pos": [2.45, 5.25, 7.65],
+      "target": [-0.12, 4.78, -0.22],
+      "vScale": 1.96,
+      "ease": "punch_in"
+    },
+    {
+      "t": 43.2,
+      "pos": [2.30, 5.18, 7.85],
+      "target": [-0.12, 4.72, -0.20],
+      "vScale": 1.96,
+      "ease": "smooth"
+    },
+    {
+      "t": 46.5,
+      "pos": [1.40, 3.50, 7.9],
+      "target": [-0.08, 3.20, 0.0],
+      "vScale": 1.96,
+      "ease": "punch_out"
+    },
+    {
+      "t": 48.5,
+      "pos": [1.75, 2.05, 7.2],
+      "target": [-0.08, 1.80, 0.0],
+      "vScale": 1.94,
+      "ease": "punch_in"
+    },
+    {
+      "t": 54.4,
+      "pos": [1.50, 2.35, 7.6],
+      "target": [-0.08, 2.05, 0.0],
+      "vScale": 1.96,
+      "ease": "smooth"
+    },
+    {
+      "t": 56.5,
+      "pos": [1.05, 3.40, 12.2],
+      "target": [-0.05, 2.95, 0.0],
+      "vScale": 2.10,
+      "ease": "punch_out"
+    },
+    {
+      "t": 60.96,
+      "pos": [0.85, 3.40, 12.4],
+      "target": [-0.05, 2.95, 0.0],
+      "vScale": 2.10,
+      "ease": "smooth"
+    }
+  ],
+  "cameraShakes": [
+    {
+      "t": 4.62,
+      "duration": 0.24,
+      "intensity": 0.075,
+      "freq": 38
+    },
+    {
+      "t": 27.10,
+      "duration": 0.20,
+      "intensity": 0.065,
+      "freq": 42
+    },
+    {
+      "t": 28.55,
+      "duration": 0.34,
+      "intensity": 0.115,
+      "freq": 46
+    },
+    {
+      "t": 30.22,
+      "duration": 0.22,
+      "intensity": 0.07,
+      "freq": 42
+    },
+    {
+      "t": 40.40,
+      "duration": 0.45,
+      "intensity": 0.035,
+      "freq": 22
+    },
+    {
+      "t": 59.35,
+      "duration": 0.26,
+      "intensity": 0.085,
+      "freq": 44
+    }
+  ],
+  "sectionCuts": [
+    {
+      "start": 5.92,
+      "end": 60.80,
+      "rampSec": 0.55,
+      "mode": "plane",
+      "normal": [0, 0, 1],
+      "offsetOpen": 0.02,
+      "offsetClosed": 1.65
+    }
+  ],
+  "dyeEvents": [
+    {
+      "system": "energy",
+      "origin": [0.0, 2.52, 0.0],
+      "start": 7.90,
+      "duration": 1.0,
+      "maxRadius": 5.0,
+      "end": 60.80
+    },
+    {
+      "system": "accent",
+      "origin": [0.0, 3.69, 0.0],
+      "start": 9.35,
+      "duration": 1.0,
+      "maxRadius": 5.5,
+      "end": 60.80
+    },
+    {
+      "system": "transmission",
+      "origin": [0.0, 4.48, 0.0],
+      "start": 10.85,
+      "duration": 1.0,
+      "maxRadius": 6.0,
+      "end": 60.80
+    },
+    {
+      "system": "control",
+      "origin": [0.0, 0.90, 0.0],
+      "start": 48.38,
+      "duration": 1.1,
+      "maxRadius": 5.0,
+      "end": 60.80
+    }
+  ],
+  "focusModes": [
+    {
+      "start": 26.90,
+      "end": 33.85,
+      "rampSec": 0.30,
+      "keepSystems": ["accent", "transmission"]
+    },
+    {
+      "start": 36.60,
+      "end": 42.90,
+      "rampSec": 0.35,
+      "keepSystems": ["accent", "transmission"]
+    },
+    {
+      "start": 48.40,
+      "end": 54.05,
+      "rampSec": 0.35,
+      "keepSystems": ["control", "energy"]
+    }
+  ],
+  "characters": {
+    "askerId": "asker_female",
+    "leo": [
+      {
+        "start": 0.0,
+        "end": 5.92,
+        "mode": "normal",
+        "anchor": "floor_left",
+        "attach": "static_perch",
+        "pose": "explaining",
+        "eye": "neutral",
+        "facing": "right",
+        "worldHeight": 1.78
+      },
+      {
+        "start": 5.92,
+        "end": 6.42,
+        "mode": "dive_in",
+        "fromAnchor": "floor_left",
+        "toAnchor": "cutaway_rim",
+        "pose": "hop",
+        "eye": "wide",
+        "facing": "right",
+        "hopArcHeight": 1.10,
+        "fromWorldHeight": 1.78,
+        "toScreenHeightPct": 0.18
+      },
+      {
+        "start": 6.42,
+        "end": 13.80,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "static_perch",
+        "pose": "pointing",
+        "eye": "neutral",
+        "facing": "right",
+        "screenHeightPct": 0.18
+      },
+      {
+        "start": 13.80,
+        "end": 22.80,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "static_perch",
+        "pose": "explaining",
+        "eye": "neutral",
+        "facing": "right",
+        "screenHeightPct": 0.18
+      },
+      {
+        "start": 22.80,
+        "end": 26.92,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "static_perch",
+        "pose": "thinking",
+        "eye": "squint",
+        "facing": "right",
+        "screenHeightPct": 0.18
+      },
+      {
+        "start": 26.92,
+        "end": 34.00,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "static_perch",
+        "pose": "nerdy_hype",
+        "eye": "wide",
+        "facing": "right",
+        "screenHeightPct": 0.18
+      },
+      {
+        "start": 34.00,
+        "end": 38.80,
+        "mode": "miniature",
+        "anchor": "cutaway_rim_high",
+        "attach": "static_perch",
+        "pose": "explaining",
+        "eye": "squint",
+        "facing": "right",
+        "hopFromPrevSec": 0.45,
+        "hopArcHeight": 0.65,
+        "screenHeightPct": 0.18
+      },
+      {
+        "start": 38.80,
+        "end": 43.40,
+        "mode": "miniature",
+        "anchor": "cutaway_rim_high",
+        "attach": "static_perch",
+        "pose": "panic",
+        "eye": "wide",
+        "facing": "right",
+        "screenHeightPct": 0.18
+      },
+      {
+        "start": 43.40,
+        "end": 48.30,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "static_perch",
+        "pose": "explaining",
+        "eye": "neutral",
+        "facing": "right",
+        "hopFromPrevSec": 0.45,
+        "hopArcHeight": 0.55,
+        "screenHeightPct": 0.18
+      },
+      {
+        "start": 48.30,
+        "end": 56.35,
+        "mode": "miniature",
+        "anchor": "cutaway_rim_low",
+        "attach": "static_perch",
+        "pose": "pointing",
+        "eye": "neutral",
+        "facing": "right",
+        "hopFromPrevSec": 0.45,
+        "hopArcHeight": 0.55,
+        "screenHeightPct": 0.18
+      },
+      {
+        "start": 56.35,
+        "end": 60.96,
+        "mode": "miniature",
+        "anchor": "cutaway_rim",
+        "attach": "static_perch",
+        "pose": "nerdy_hype",
+        "eye": "wide",
+        "facing": "right",
+        "hopFromPrevSec": 0.45,
+        "hopArcHeight": 0.65,
+        "screenHeightPct": 0.18
+      }
+    ],
+    "asker": [
+      {
+        "start": 0.0,
+        "end": 4.55,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "skeptical",
+        "facing": "left",
+        "worldHeight": 1.74
+      },
+      {
+        "start": 4.55,
+        "end": 5.95,
+        "mode": "normal",
+        "anchor": "floor_right",
+        "attach": "static_perch",
+        "pose": "surprised",
+        "facing": "left",
+        "worldHeight": 1.74
+      },
+      {
+        "start": 11.65,
+        "end": 13.80,
+        "mode": "peek_in",
+        "corner": "top_right",
+        "pose": "skeptical"
+      },
+      {
+        "start": 25.35,
+        "end": 26.90,
+        "mode": "peek_in",
+        "corner": "top_right",
+        "pose": "surprised"
+      },
+      {
+        "start": 33.95,
+        "end": 36.50,
+        "mode": "peek_in",
+        "corner": "top_right",
+        "pose": "confused"
+      },
+      {
+        "start": 43.40,
+        "end": 46.45,
+        "mode": "peek_in",
+        "corner": "top_right",
+        "pose": "aha"
+      },
+      {
+        "start": 54.10,
+        "end": 56.38,
+        "mode": "peek_in",
+        "corner": "top_right",
+        "pose": "surprised"
+      }
+    ]
+  },
+  "figHeaders": [
+    {
+      "start": 6.40,
+      "end": 26.85,
+      "text": "FIG. 1 · CLICK-TYPE TORQUE WRENCH CUTAWAY"
+    },
+    {
+      "start": 26.85,
+      "end": 34.00,
+      "text": "FIG. 2 · OVER-CENTER TOGGLE SNAP · 1/3 SPEED"
+    },
+    {
+      "start": 34.00,
+      "end": 48.20,
+      "text": "FIG. 3 · SOLID WALL STOP — NO CLUTCH LOCK"
+    },
+    {
+      "start": 48.20,
+      "end": 60.80,
+      "text": "FIG. 4 · SPRING PRE-LOAD MICROMETER ADJUST"
+    }
+  ],
+  "topCards": [
+    {
+      "start": 6.60,
+      "end": 11.45,
+      "variant": "legend",
+      "icon": "gear",
+      "eyebrow": "INSIDE THE HANDLE",
+      "title": "MECHANICAL CLICK CORE",
+      "system": "transmission"
+    },
+    {
+      "start": 56.45,
+      "end": 60.45,
+      "variant": "steps",
+      "icon": "no_spark",
+      "eyebrow": "NO BATTERIES · NO SENSORS",
+      "title": "PURE MECHANICAL WARNING",
+      "steps": [
+        "1. HEAVY SPRING",
+        "2. STEEL BLOCK",
+        "3. HOLLOW WALL"
+      ],
+      "stepTimes": [
+        56.45,
+        57.72,
+        59.04
+      ],
+      "system": "energy"
+    }
+  ],
+  "realClips": [
+    {
+      "id": "hook-wrench",
+      "layout": "card",
+      "orientation": "auto",
+      "file": "clips/hook_wrench_click.mp4",
+      "start": 0.0,
+      "end": 3.55,
+      "clipStart": 0.0,
+      "playbackRate": 1.0,
+      "loop": false,
+      "enterSec": 0.0,
+      "exitSec": 0.45,
+      "exitStyle": "tv_off",
+      "fit": "cover",
+      "objectPosition": "50% 50%",
+      "centerY": true,
+      "borderWidth": 4,
+      "badge": "ILLUSTRATION · WORKSHOP TORQUE TEST",
+      "caption": "CLICKS AT 80 N·m TARGET",
+      "tone": "neutral",
+      "showTimecode": true
+    }
+  ],
+  "labels": [
+    {
+      "id": "lbl-spring",
+      "anchor": "heavy_spring",
+      "title": "HEAVY SPRING",
+      "line": "Pushes straight up to hold the block flat",
+      "system": "energy",
+      "start": 7.95,
+      "dimAt": 24.8,
+      "end": 25.3,
+      "pinPos": [0.76, 0.56]
+    },
+    {
+      "id": "lbl-block",
+      "anchor": "steel_block",
+      "title": "STEEL BLOCK",
+      "line": "Balances flat until pull tips its edge",
+      "system": "accent",
+      "start": 9.40,
+      "dimAt": 27.6,
+      "end": 28.4,
+      "pinPos": [0.76, 0.42]
+    },
+    {
+      "id": "lbl-lever",
+      "anchor": "lever_arm",
+      "title": "INTERNAL LEVER",
+      "line": "Carries pull from handle to ratchet head",
+      "system": "transmission",
+      "start": 10.90,
+      "dimAt": 22.0,
+      "end": 22.6,
+      "pinPos": [0.75, 0.28]
+    },
+    {
+      "id": "lbl-wall",
+      "anchor": "hollow_wall",
+      "title": "HOLLOW WALL",
+      "line": "Lever slap creates the sharp click",
+      "system": "accent",
+      "start": 28.40,
+      "dimAt": 37.8,
+      "end": 38.6,
+      "pinPos": [0.76, 0.48]
+    },
+    {
+      "id": "lbl-bolt",
+      "anchor": "bolt_head",
+      "title": "OVER-TIGHTENED BOLT",
+      "line": "Still turns if you keep pulling past click",
+      "system": "accent",
+      "start": 38.80,
+      "dimAt": 42.9,
+      "end": 43.3,
+      "pinPos": [0.74, 0.30]
+    },
+    {
+      "id": "lbl-grip",
+      "anchor": "twist_grip",
+      "title": "TWIST GRIP",
+      "line": "Squeezes spring to raise click torque",
+      "system": "control",
+      "start": 48.50,
+      "dimAt": 55.0,
+      "end": 55.6,
+      "pinPos": [0.76, 0.56]
+    }
+  ],
+  "comparisons": [
+    {
+      "start": 31.65,
+      "end": 33.85,
+      "value": "METAL KNOCK",
+      "note": "THAT SLAP IS THE CLICK",
+      "align": "center",
+      "topPct": 8.0,
+      "fontSizePx": 92
+    },
+    {
+      "start": 36.75,
+      "end": 42.85,
+      "value": "NO LOCK",
+      "note": "KEEP PULLING = OVER-TORQUE",
+      "align": "right",
+      "topPct": 5.5,
+      "fontSizePx": 84
+    }
+  ],
+  "gauges": [
+    {
+      "id": "torque-dial",
+      "type": "dial",
+      "metricKey": "torqueNm",
+      "label": "TORQUE",
+      "unit": " N·m",
+      "min": 0,
+      "max": 150,
+      "start": 13.80,
+      "end": 54.05,
+      "corner": "top_left",
+      "system": "accent",
+      "decimals": 0
+    },
+    {
+      "id": "set-limit-bar",
+      "type": "bar",
+      "metricKey": "thresholdNm",
+      "label": "CLICK LIMIT",
+      "unit": " N·m",
+      "min": 60,
+      "max": 130,
+      "start": 48.40,
+      "end": 54.00,
+      "corner": "top_right",
+      "system": "control",
+      "decimals": 0
+    }
+  ],
+  "titleBlock": {
+    "title": "TORQUE WRENCH CLICK",
+    "subtitle": "OVER-CENTER SPRING TOGGLE",
+    "rows": []
+  },
+  "emphasisWords": [
+    "clicks",
+    "broke",
+    "spring",
+    "steel",
+    "block",
+    "lever",
+    "flips",
+    "slaps",
+    "hollow",
+    "knock",
+    "locks",
+    "over-tighten",
+    "warning",
+    "batteries"
+  ],
+  "sfx": [
+    {
+      "t": 2.08,
+      "type": "click_snap",
+      "durationSec": 0.24,
+      "pan": 0.0,
+      "gain": 0.90
+    },
+    {
+      "t": 2.10,
+      "type": "heavy_clunk",
+      "durationSec": 0.34,
+      "pan": 0.0,
+      "gain": 0.72
+    },
+    {
+      "t": 4.62,
+      "type": "click_snap",
+      "durationSec": 0.26,
+      "pan": 0.08,
+      "gain": 0.92
+    },
+    {
+      "t": 4.65,
+      "type": "heavy_clunk",
+      "durationSec": 0.36,
+      "pan": 0.08,
+      "gain": 0.78
+    },
+    {
+      "t": 5.92,
+      "type": "cut_swish",
+      "durationSec": 0.46,
+      "pan": 0.0,
+      "gain": 0.68
+    },
+    {
+      "t": 6.08,
+      "type": "pop_shrink",
+      "durationSec": 0.34,
+      "pan": -0.22,
+      "gain": 0.70
+    },
+    {
+      "t": 14.40,
+      "type": "pressure_creak",
+      "durationSec": 3.40,
+      "pan": 0.0,
+      "gain": 0.44
+    },
+    {
+      "t": 22.85,
+      "type": "spring_twang",
+      "durationSec": 0.48,
+      "pan": 0.0,
+      "gain": 0.74
+    },
+    {
+      "t": 25.50,
+      "type": "pressure_creak",
+      "durationSec": 1.02,
+      "pan": 0.0,
+      "gain": 0.58
+    },
+    {
+      "t": 27.08,
+      "type": "click_snap",
+      "durationSec": 0.26,
+      "pan": 0.0,
+      "gain": 0.92
+    },
+    {
+      "t": 28.55,
+      "type": "heavy_clunk",
+      "durationSec": 0.44,
+      "pan": 0.14,
+      "gain": 0.98
+    },
+    {
+      "t": 28.58,
+      "type": "click_snap",
+      "durationSec": 0.28,
+      "pan": 0.14,
+      "gain": 0.95
+    },
+    {
+      "t": 30.22,
+      "type": "click_snap",
+      "durationSec": 0.26,
+      "pan": 0.12,
+      "gain": 0.80
+    },
+    {
+      "t": 39.05,
+      "type": "pressure_creak",
+      "durationSec": 2.95,
+      "pan": 0.0,
+      "gain": 0.72
+    },
+    {
+      "t": 40.35,
+      "type": "metal_screech",
+      "durationSec": 1.85,
+      "pan": 0.06,
+      "gain": 0.55
+    },
+    {
+      "t": 46.68,
+      "type": "spring_twang",
+      "durationSec": 0.38,
+      "pan": 0.0,
+      "gain": 0.62
+    },
+    {
+      "t": 46.94,
+      "type": "lock_chime",
+      "durationSec": 0.35,
+      "pan": 0.0,
+      "gain": 0.56
+    },
+    {
+      "t": 48.45,
+      "type": "ratchet_slide",
+      "durationSec": 2.35,
+      "pan": 0.0,
+      "gain": 0.65
+    },
+    {
+      "t": 51.05,
+      "type": "ratchet_slide",
+      "durationSec": 2.35,
+      "pan": 0.0,
+      "gain": 0.65
+    },
+    {
+      "t": 59.35,
+      "type": "click_snap",
+      "durationSec": 0.28,
+      "pan": 0.10,
+      "gain": 0.88
+    },
+    {
+      "t": 59.55,
+      "type": "solved_chime",
+      "durationSec": 1.15,
+      "pan": 0.0,
+      "gain": 0.80
+    }
+  ],
+  "gridAuditTimes": [
+    1.90,
+    4.70,
+    8.80,
+    19.50,
+    28.60,
+    35.20,
+    41.00,
+    51.50,
+    59.40
+  ]
+}

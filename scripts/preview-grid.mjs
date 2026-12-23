@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { ROOT, resolveProject, ensureBlueprintCompiled } from './resolve_project.mjs';
+import { ROOT, resolveProject, ensureBlueprintCompiled, getProjectPaths } from './resolve_project.mjs';
 import { prepareRealClipCaches, startStaticServer } from './clip_cache.mjs';
 
 const args = process.argv.slice(2);
@@ -15,9 +15,10 @@ const ssScale = ssArg ? parseFloat(ssArg.split('=')[1]) : 1.0;
 
 if (!ensureBlueprintCompiled(project)) process.exit(1);
 
-const projDir = path.join(ROOT, 'projects', project);
-const bpPath = path.join(projDir, 'blueprint.json');
-const outDir = path.join(projDir, 'out');
+const p = getProjectPaths(project);
+const projDir = p.dir;
+const bpPath = p.blueprint;
+const outDir = p.outDir;
 fs.mkdirSync(outDir, { recursive: true });
 
 if (!fs.existsSync(bpPath)) {

@@ -118,6 +118,18 @@ function loadImage(url) {
     });
 }
 
+function getClipCacheKey(relFile, fallbackId = 'clip') {
+    if (relFile && typeof relFile === 'string') {
+        const norm = relFile.replace(/\\/g, '/');
+        const base = norm.slice(norm.lastIndexOf('/') + 1);
+        const dot = base.lastIndexOf('.');
+        const stem = dot > 0 ? base.slice(0, dot) : base;
+        const clean = stem.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+        if (clean) return clean;
+    }
+    return String(fallbackId || 'clip').replace(/[^a-zA-Z0-9_-]+/g, '_');
+}
+
 async function fetchJsonSafe(url) {
     try {
         const res = await fetch(url, { cache: 'no-store' });
@@ -309,14 +321,25 @@ export function createRealClips({ project, blueprint, theme }) {
             .join('/');
         const fileUrl = file.startsWith('/') ? file : `/projects/${encodeURIComponent(project)}/${encodedRel}`;
 
-        // 1. Always check FFmpeg pre-extracted frame cache first for video clips
+        // 1. Always check FFmpeg pre-extracted frame cache first for video clips (stem key preferred, legacy id fallback)
         if (VIDEO_EXTS.includes(ext)) {
-            const manifestUrl = `/projects/${encodeURIComponent(project)}/out/.clip_cache/${encodeURIComponent(entry.id)}/manifest.json`;
-            const manifest = await fetchJsonSafe(manifestUrl);
-            if (manifest && manifest.frameCount > 0) {
+            const stemKey = getClipCacheKey(file, entry.id);
+            const candidateKeys = stemKey !== entry.id ? [stemKey, entry.id] : [entry.id];
+            let manifest = null;
+            let matchedBaseUrl = null;
+            for (const key of candidateKeys) {
+                const baseUrl = `/projects/${encodeURIComponent(project)}/out/.clip_cache/${encodeURIComponent(key)}`;
+                const m = await fetchJsonSafe(`${baseUrl}/manifest.json`);
+                if (m && m.frameCount > 0) {
+                    manifest = m;
+                    matchedBaseUrl = baseUrl;
+                    break;
+                }
+            }
+            if (manifest && matchedBaseUrl) {
                 entry.mode = 'frames';
                 entry.manifest = manifest;
-                entry.cacheBaseUrl = `/projects/${encodeURIComponent(project)}/out/.clip_cache/${encodeURIComponent(entry.id)}`;
+                entry.cacheBaseUrl = matchedBaseUrl;
                 // Preload frame 1 immediately; if broken, reset and fall through to <video>/placeholder fallback
                 try {
                     const firstFrame = await getCachedFrame(entry, 1);

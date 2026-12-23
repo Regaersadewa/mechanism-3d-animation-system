@@ -1,0 +1,42 @@
+# STATUS: AUTO-DRAFT
+# PROJECT: 07-elevator-safety-brake
+# NOTE: Ubah "# STATUS: AUTO-DRAFT" menjadi "# STATUS: READY" setelah diedit manual agar tidak tertimpa otomatis.
+
+=== UPLOAD FILE & CHECK ===
+Video File    : out/07-elevator-safety-brake_snappy.mp4 (59.33s @ 1.080x)
+Subtitle File : (Belum ada — otomatis dibuat saat render / speedup / --sync-srt)
+Music Credit  : OK — Terverifikasi cocok dengan bgm.mp3
+
+=== TITLE OPTIONS (<= 60 chars, pilih salah satu) ===
+1. Cable Snapped - Why Didn't It Fall?
+2. How an Elevator Safety Brake Actually Works
+3. Inside an Elevator Safety Brake
+
+=== DESCRIPTION (siap copy-paste) ===
+The elevator cable snapped! Why didn't the cab fall? This 3D cutaway breaks down the elevator safety brake mechanism step by step: Governor Loop & Wheel, Flyweights & Rope Clamp, Cab Safety Linkage, Tapered Rail Wedges.
+
+Music:
+Song: Daniel Levi - Clown Around [NCS Release]
+Music provided by NoCopyrightSounds
+Free Download/Stream: https://ncs.io/clownaround/nv4ghe8
+
+#shorts #engineering #howitworks #mechanicalengineering #elevatorsafetybrake
+
+=== TAGS (YouTube Studio > Show more > Tags) ===
+elevator safety brake, how elevator safety brake works, elevator safety brake explained, elevator safety brake animation, governor loop & wheel, flyweights & rope clamp, cab safety linkage, tapered rail wedges, governor wheel, flyweights, rope clamp, steel linkage, tapered wedge, mechanical engineering, 3d cutaway, how it works, engineering animation, shorts
+
+=== PINNED COMMENT ===
+Did you already know how an elevator safety brake works inside? What mechanism should we slice open next?
+
+=== SHORTS COVER / THUMBNAIL FRAME ===
+- 0:02.7 (Hook headline: "CABLE SNAPPED — WHY DIDN'T IT FALL?")
+- 0:46.7 (Climax cutaway action frame)
+
+=== YOUTUBE STUDIO SETTINGS CHECKLIST ===
+- Audience              : No, it's not made for kids
+- Category              : Science & Technology (atau Education)
+- Video Language        : English (United States)
+- Altered / Synthetic   : No (stylized 3D educational cutaway animation)
+- Playlist              : Masukkan ke playlist seri mekanisme
+- Related Video         : Tautkan episode mekanisme lain bila sudah tayang
+- Safe-Zone Check       : Upload sebagai Unlisted dulu dan cek di HP agar label sisi kanan tidak tertutup tombol UI

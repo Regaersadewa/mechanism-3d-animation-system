@@ -45,6 +45,15 @@ export function resolveClipPath(ROOT, projDir, relFile) {
   return null;
 }
 
+export function getClipCacheKey(relFile, fallbackId = 'clip') {
+  if (relFile && typeof relFile === 'string') {
+    const stem = path.parse(relFile.replace(/\\/g, '/')).name;
+    const clean = stem.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+    if (clean) return clean;
+  }
+  return String(fallbackId || 'clip').replace(/[^a-zA-Z0-9_-]+/g, '_');
+}
+
 export function prepareRealClipCaches(ROOT, project, blueprint) {
   const clips = Array.isArray(blueprint?.realClips) ? blueprint.realClips : [];
   if (clips.length === 0) return { prepared: 0, skipped: 0 };
@@ -71,7 +80,8 @@ export function prepareRealClipCaches(ROOT, project, blueprint) {
     }
 
     const stat = fs.statSync(srcPath);
-    const clipDir = path.join(cacheRoot, id);
+    const cacheKey = getClipCacheKey(c.file, id);
+    const clipDir = path.join(cacheRoot, cacheKey);
     const manifestPath = path.join(clipDir, 'manifest.json');
 
     let upToDate = false;
@@ -125,7 +135,7 @@ export function prepareRealClipCaches(ROOT, project, blueprint) {
     }
 
     const manifest = {
-      id,
+      id: cacheKey,
       file: c.file,
       fps,
       ext: 'jpg',
@@ -134,8 +144,12 @@ export function prepareRealClipCaches(ROOT, project, blueprint) {
       sourceMtimeMs: stat.mtimeMs
     };
     fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), 'utf-8');
-    console.log(`[clip-cache] Cached ${frames.length} frames @ ${fps}fps for "${id}" (${c.file})`);
+    console.log(`[clip-cache] Cached ${frames.length} frames @ ${fps}fps for "${cacheKey}" (${c.file})`);
     prepared++;
+  }
+
+  if (skipped > 0 && prepared === 0) {
+    console.log(`[clip-cache] Up-to-date (${skipped} cached clip(s) skipped)`);
   }
 
   return { prepared, skipped };

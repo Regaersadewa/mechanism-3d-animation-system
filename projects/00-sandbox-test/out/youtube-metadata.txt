@@ -1,0 +1,39 @@
+# STATUS: AUTO-DRAFT
+# PROJECT: 00-sandbox-test
+# NOTE: Ubah "# STATUS: AUTO-DRAFT" menjadi "# STATUS: READY" setelah diedit manual agar tidak tertimpa otomatis.
+
+=== UPLOAD FILE & CHECK ===
+Video File    : out/00-sandbox-test.mp4 (10.00s @ 1.00x)
+Subtitle File : out/00-sandbox-test.srt (opsional — burn-in subtitle sudah ada di video)
+Music Credit  : OK — Procedural score/SFX (tidak butuh kredit eksternal)
+
+=== TITLE OPTIONS (<= 60 chars, pilih salah satu) ===
+1. 30% Fuel Escapes Here
+2. How a Sandbox Mechanism Actually Works
+3. Inside a Sandbox Mechanism
+
+=== DESCRIPTION (siap copy-paste) ===
+Ever wondered how a sandbox test works inside? This 3D cutaway breaks down the sandbox test mechanism step by step: Premix Charge, Piston & Crank, Ports & Valve, Failure Point.
+
+Music:
+Procedural score & SFX (no external BGM attribution required).
+
+#shorts #engineering #howitworks #mechanicalengineering #sandboxtest
+
+=== TAGS (YouTube Studio > Show more > Tags) ===
+sandbox test, how sandbox test works, sandbox test explained, sandbox test animation, premix charge, piston & crank, ports & valve, failure point, piston crown, mechanical engineering, 3d cutaway, how it works, engineering animation, shorts
+
+=== PINNED COMMENT ===
+Did you already know how a sandbox test works inside? What mechanism should we slice open next?
+
+=== SHORTS COVER / THUMBNAIL FRAME ===
+- 0:01.3 (Hook headline: "30% FUEL ESCAPES HERE")
+
+=== YOUTUBE STUDIO SETTINGS CHECKLIST ===
+- Audience              : No, it's not made for kids
+- Category              : Science & Technology (atau Education)
+- Video Language        : English (United States)
+- Altered / Synthetic   : No (stylized 3D educational cutaway animation)
+- Playlist              : Masukkan ke playlist seri mekanisme
+- Related Video         : Tautkan episode mekanisme lain bila sudah tayang
+- Safe-Zone Check       : Upload sebagai Unlisted dulu dan cek di HP agar label sisi kanan tidak tertutup tombol UI

@@ -341,6 +341,231 @@ function createCastIronMaps({ base = '#3A434E', stencil = '', accentBar = '#4B7D
     return { map: toTex(cCol, true), bumpMap: toTex(cBump, false) };
 }
 
+function projectToScreen(vec3, camera, w, h) {
+    const v = vec3.clone().project(camera);
+    return {
+        x: (v.x * 0.5 + 0.5) * w,
+        y: (-v.y * 0.5 + 0.5) * h
+    };
+}
+
+function setupLighting(scene, preset = 'workshop', opts = {}) {
+    const configs = {
+        workshop: {
+            bg: '#273344',
+            fog: { color: '#273344', near: 11.0, far: 26.0 },
+            hemi: ['#DCEBFF', '#384354', 1.45],
+            key: ['#FFF6E8', 3.1, [3.8, 6.8, 5.4]],
+            fill: ['#A6C8F8', 1.35, [-4.2, 3.8, 4.6]],
+            rim: ['#7EB8FF', 1.65, [-3.5, 4.0, -3.5]],
+            accent: ['#FF9259', 1.7, 11.0, [1.8, 1.9, 2.8]]
+        },
+        hoistway: {
+            bg: '#141920',
+            fogExp2: { color: '#141920', density: 0.042 },
+            hemi: ['#B4CBE4', '#2C2A27', 1.05],
+            key: ['#EBF3FF', 2.8, [2.2, 8.2, 6.0]],
+            fill: ['#B0C8E8', 1.05, [3.0, 2.5, 4.5]],
+            rim: ['#86A9D4', 1.95, [-5.5, 4.2, 4.5]],
+            accent: ['#FF9638', 1.5, 14.0, [0.0, 2.2, 1.8]]
+        },
+        tarmac: {
+            bg: '#202733',
+            fog: { color: '#202733', near: 12.0, far: 30.0 },
+            hemi: ['#E6F0FF', '#3A3E46', 1.55],
+            key: ['#FFF1DA', 3.25, [5.0, 7.5, 5.5]],
+            fill: ['#9DBCE6', 1.25, [-4.5, 3.0, 4.2]],
+            rim: ['#FFAE70', 1.5, [-4.0, 4.2, -3.8]],
+            accent: ['#FF7B38', 1.8, 12.0, [1.2, 1.4, 2.4]]
+        },
+        studio: {
+            bg: '#1D222B',
+            fog: null,
+            hemi: ['#E8EEF6', '#2E3440', 1.35],
+            key: ['#FFFFFF', 2.9, [4.0, 6.5, 5.5]],
+            fill: ['#B8CBE0', 1.2, [-4.0, 3.5, 4.0]],
+            rim: ['#9AC2F2', 1.5, [-3.0, 4.5, -4.0]],
+            accent: ['#E8EBF0', 0.9, 10.0, [2.0, 2.0, 3.0]]
+        }
+    };
+
+    const cfg = configs[preset] || configs.workshop;
+    const bgHex = opts.bg || cfg.bg;
+    scene.background = new THREE.Color(bgHex);
+    if (opts.fog !== false) {
+        if (cfg.fogExp2) {
+            scene.fog = new THREE.FogExp2(cfg.fogExp2.color, cfg.fogExp2.density);
+        } else if (cfg.fog) {
+            scene.fog = new THREE.Fog(cfg.fog.color, cfg.fog.near, cfg.fog.far);
+        }
+    }
+
+    const hemi = new THREE.HemisphereLight(cfg.hemi[0], cfg.hemi[1], cfg.hemi[2]);
+    const key = new THREE.DirectionalLight(cfg.key[0], cfg.key[1]);
+    key.position.set(cfg.key[2][0], cfg.key[2][1], cfg.key[2][2]);
+    key.castShadow = opts.shadows !== false;
+    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.camera.near = 1;
+    key.shadow.camera.far = 22;
+    key.shadow.camera.left = -6;
+    key.shadow.camera.right = 6;
+    key.shadow.camera.top = 5;
+    key.shadow.camera.bottom = -4;
+    key.shadow.bias = -0.0005;
+
+    const fill = new THREE.DirectionalLight(cfg.fill[0], cfg.fill[1]);
+    fill.position.set(cfg.fill[2][0], cfg.fill[2][1], cfg.fill[2][2]);
+
+    const rim = new THREE.DirectionalLight(cfg.rim[0], cfg.rim[1]);
+    rim.position.set(cfg.rim[2][0], cfg.rim[2][1], cfg.rim[2][2]);
+
+    const accent = new THREE.PointLight(cfg.accent[0], cfg.accent[1], cfg.accent[2]);
+    accent.position.set(cfg.accent[3][0], cfg.accent[3][1], cfg.accent[3][2]);
+
+    scene.add(hemi, key, fill, rim, accent);
+    return { hemi, key, fill, rim, accent };
+}
+
+function createStandardMaterials(opts = {}) {
+    const {
+        seedOffset = 0,
+        castStencil = '',
+        castAccent = '#EE5D3E',
+        hazardLabel = ''
+    } = opts;
+
+    const chromeMaps = createBrushedMetalMaps({
+        base: '#DCE3EC', streak: '#F0F4F8', dark: '#9CA6B5', seed: 104 + seedOffset, vertical: false
+    });
+    const darkSteelMaps = createBrushedMetalMaps({
+        base: '#4C5665', streak: '#677487', dark: '#343B46', seed: 204 + seedOffset, vertical: false
+    });
+    const castMaps = createCastIronMaps({
+        base: '#464F5E', stencil: castStencil, accentBar: castAccent, seed: 304 + seedOffset
+    });
+    const knurlMaps = createKnurledMetalMaps({
+        base: '#3D4553', hi: '#6D7A8E', dark: '#272D36'
+    });
+    const concreteMaps = createConcreteMaps({ base: '#3A4352', seed: 404 + seedOffset });
+    const hazardTex = createHazardStripeTexture({ label: hazardLabel });
+
+    return {
+        chrome: new THREE.MeshStandardMaterial({
+            map: chromeMaps.map, bumpMap: chromeMaps.bumpMap, bumpScale: 0.012,
+            roughnessMap: chromeMaps.roughnessMap, metalness: 0.92, roughness: 0.22
+        }),
+        darkSteel: new THREE.MeshStandardMaterial({
+            map: darkSteelMaps.map, bumpMap: darkSteelMaps.bumpMap, bumpScale: 0.018,
+            roughnessMap: darkSteelMaps.roughnessMap, metalness: 0.78, roughness: 0.42
+        }),
+        castIron: new THREE.MeshStandardMaterial({
+            map: castMaps.map, bumpMap: castMaps.bumpMap, bumpScale: 0.035,
+            metalness: 0.55, roughness: 0.68
+        }),
+        knurled: new THREE.MeshStandardMaterial({
+            map: knurlMaps.map, bumpMap: knurlMaps.bumpMap, bumpScale: 0.045,
+            metalness: 0.65, roughness: 0.48
+        }),
+        brass: new THREE.MeshStandardMaterial({
+            color: '#D4A84E', metalness: 0.88, roughness: 0.28
+        }),
+        concrete: new THREE.MeshStandardMaterial({
+            map: concreteMaps.map, bumpMap: concreteMaps.bumpMap, bumpScale: 0.028,
+            metalness: 0.22, roughness: 0.78
+        }),
+        hazard: new THREE.MeshStandardMaterial({
+            map: hazardTex, roughness: 0.55, metalness: 0.15
+        }),
+        redTool: new THREE.MeshStandardMaterial({
+            color: '#C9442E', metalness: 0.35, roughness: 0.38
+        })
+    };
+}
+
+function addHexBolt(parent, mat, x, y, z, r = 0.085, depth = 0.06, rotX = Math.PI * 0.5) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(r, r, depth, 6), mat);
+    head.rotation.x = rotX;
+    const washer = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.38, r * 1.38, depth * 0.35, 16), mat);
+    washer.rotation.x = rotX;
+    washer.position.z = -depth * 0.32;
+    g.add(washer, head);
+    parent.add(g);
+    return g;
+}
+
+function createSparks(opts = {}) {
+    const {
+        count = 36,
+        seed = 42,
+        color = '#FFB84D',
+        streakLen = 0.26,
+        gravity = 9.2
+    } = opts;
+
+    const rand = seededRand(seed);
+    const geom = new THREE.CylinderGeometry(0.004, 0.009, streakLen, 6);
+    const group = new THREE.Group();
+    const sparks = [];
+    const upVec = new THREE.Vector3(0, 1, 0);
+    const velVec = new THREE.Vector3();
+
+    for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({
+            color,
+            transparent: true,
+            opacity: 0.92,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const mesh = new THREE.Mesh(geom, mat);
+        mesh.visible = false;
+        group.add(mesh);
+        sparks.push({
+            mesh,
+            mat,
+            vx: (rand() - 0.5) * 6.8,
+            vy: 1.4 + rand() * 5.6,
+            vz: (rand() - 0.35) * 4.4,
+            t0: rand() * 0.16,
+            life: 0.38 + rand() * 0.54,
+            len: 0.55 + rand() * 1.25
+        });
+    }
+
+    function update(t, burstStartSec = 0, intensity = 1.0, origin = [0, 0, 0]) {
+        const k = Math.max(0, Math.min(1, intensity));
+        if (k <= 0.01) {
+            group.visible = false;
+            return;
+        }
+        group.visible = true;
+        group.position.set(origin[0], origin[1], origin[2]);
+        for (let i = 0; i < sparks.length; i++) {
+            const s = sparks[i];
+            const dt = t - burstStartSec - s.t0;
+            if (dt <= 0 || dt > s.life) {
+                s.mesh.visible = false;
+                continue;
+            }
+            const u = dt / s.life;
+            s.mesh.visible = true;
+            s.mesh.position.set(
+                s.vx * dt,
+                s.vy * dt - 0.5 * gravity * dt * dt,
+                s.vz * dt
+            );
+            velVec.set(s.vx, s.vy - gravity * dt, s.vz).normalize();
+            s.mesh.quaternion.setFromUnitVectors(upVec, velVec);
+            s.mesh.scale.set(1, s.len * (1 - u * 0.45), 1);
+            s.mat.opacity = (1 - u * u) * 0.92 * k;
+        }
+    }
+
+    return { group, update };
+}
+
 function buildIndustrialEnvMap(renderer) {
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envScene = new THREE.Scene();
@@ -472,7 +697,12 @@ async function init() {
         createWireRopeMaps,
         createKnurledMetalMaps,
         createHazardStripeTexture,
-        createCastIronMaps
+        createCastIronMaps,
+        projectToScreen,
+        setupLighting,
+        createStandardMaterials,
+        addHexBolt,
+        createSparks
     };
 
     const defs = mod.createClips({ THREE, pbr });

@@ -252,3 +252,127 @@ export function teardropGeometry(THREE, radius = 0.09, length = 0.28, radialSegm
     geom.computeVertexNormals();
     return geom;
 }
+
+export function coilSpring(THREE, opts = {}) {
+    const {
+        radius = 0.22,
+        wireRadius = 0.04,
+        height = 1.4,
+        turns = 8,
+        tubularSegs = null,
+        radialSegs = 10,
+        centerY = true
+    } = opts;
+
+    const segs = Math.max(24, tubularSegs || Math.round(turns * 20));
+    const sampleCount = Math.max(segs + 1, Math.round(turns * 16));
+    const pts = [];
+    for (let i = 0; i <= sampleCount; i++) {
+        const u = i / sampleCount;
+        // Flat ground-end lead-in/out over first and last 5%
+        let yFrac = u;
+        if (u < 0.05) {
+            const k = u / 0.05;
+            yFrac = 0.05 * k * k * (3 - 2 * k) * 0.5;
+        } else if (u > 0.95) {
+            const k = (1 - u) / 0.05;
+            yFrac = 1.0 - 0.05 * k * k * (3 - 2 * k) * 0.5;
+        } else {
+            yFrac = 0.025 + ((u - 0.05) / 0.90) * 0.95;
+        }
+        const a = u * turns * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.cos(a) * radius, yFrac * height, Math.sin(a) * radius));
+    }
+
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const geom = new THREE.TubeGeometry(curve, segs, wireRadius, radialSegs, false);
+    if (centerY) geom.translate(0, -height * 0.5, 0);
+    geom.computeVertexNormals();
+    return geom;
+}
+
+export function hexBolt(THREE, pair, opts = {}) {
+    const {
+        headRadius = 0.14,
+        headHeight = 0.09,
+        shaftRadius = 0.075,
+        shaftLength = 0.24,
+        washerRadius = 0,
+        washerHeight = 0.03,
+        axis = 'z'
+    } = opts;
+
+    const mat = pair && pair.mat ? pair.mat : pair;
+    const ndMat = pair && pair.ndMat ? pair.ndMat : null;
+    const group = new THREE.Group();
+
+    const makePart = (geom) => {
+        const m = new THREE.Mesh(geom, mat);
+        if (ndMat) m.userData.ndMat = ndMat;
+        return m;
+    };
+
+    const head = makePart(new THREE.CylinderGeometry(headRadius, headRadius, headHeight, 6));
+    head.position.y = headHeight * 0.5;
+    group.add(head);
+
+    let yCursor = 0;
+    if (washerRadius > 0 && washerHeight > 0) {
+        const washer = makePart(new THREE.CylinderGeometry(washerRadius, washerRadius, washerHeight, 20));
+        yCursor -= washerHeight * 0.5 + 0.002;
+        washer.position.y = yCursor;
+        group.add(washer);
+        yCursor -= washerHeight * 0.5;
+    }
+
+    if (shaftLength > 0 && shaftRadius > 0) {
+        const shaft = makePart(new THREE.CylinderGeometry(shaftRadius, shaftRadius, shaftLength, 14));
+        shaft.position.y = yCursor - shaftLength * 0.5;
+        group.add(shaft);
+    }
+
+    if (axis === 'z') group.rotation.x = Math.PI * 0.5;
+    else if (axis === 'x') group.rotation.z = -Math.PI * 0.5;
+
+    return group;
+}
+
+export function cutawayShellPair(THREE, opts = {}) {
+    const {
+        rOut = 0.5,
+        rIn = 0.4,
+        height = 2.0,
+        splitAngleRad = 0,
+        segs = 36,
+        centerY = true,
+        axis = 'y',
+        splitZ = 0
+    } = opts;
+
+    const safeROut = Math.max(rOut, rIn + 0.06);
+
+    if (axis === 'z') {
+        const backLen = Math.max(0.06, height * 0.5 + splitZ);
+        const frontLen = Math.max(0.06, height * 0.5 - splitZ);
+
+        const backGeom = cylinderBore(THREE, safeROut, rIn, backLen, segs, { centerY: true });
+        backGeom.rotateX(Math.PI * 0.5);
+        backGeom.translate(0, 0, -height * 0.5 + backLen * 0.5);
+        backGeom.computeVertexNormals();
+
+        const frontGeom = cylinderBore(THREE, safeROut, rIn, frontLen, segs, { centerY: true });
+        frontGeom.rotateX(Math.PI * 0.5);
+        frontGeom.translate(0, 0, splitZ + frontLen * 0.5);
+        frontGeom.computeVertexNormals();
+
+        return { frontGeom, backGeom };
+    }
+
+    // Vertical cylinder (axis === 'y'):
+    // arcRing calls rotateX(-PI/2), mapping shape +Y -> world -Z.
+    // So [0, PI] sits at -Z (solid back), [PI, 2*PI] sits at +Z (cuttable front).
+    const halfSegs = Math.max(12, Math.round(segs / 2));
+    const backGeom = arcRing(THREE, rIn, safeROut, height, splitAngleRad, Math.PI + splitAngleRad, halfSegs, { centerY });
+    const frontGeom = arcRing(THREE, rIn, safeROut, height, Math.PI + splitAngleRad, Math.PI * 2 + splitAngleRad, halfSegs, { centerY });
+    return { frontGeom, backGeom };
+}

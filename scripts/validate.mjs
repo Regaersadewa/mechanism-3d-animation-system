@@ -13,23 +13,26 @@ import * as gears from '../engine/gears.js';
 import * as vfx from '../engine/vfx.js';
 import { THEME_PRESETS, PATTERN_TYPES, resolveTheme } from '../engine/themes.js';
 import { STAGING_PRESETS } from '../engine/staging.js';
-import { ROOT, resolveProject } from './resolve_project.mjs';
+import { ROOT, resolveProject, getProjectPaths } from './resolve_project.mjs';
 import { VIDEO_EXTS, IMAGE_EXTS, resolveClipPath } from './clip_cache.mjs';
 import { SPEED_PRESETS } from './speedup.mjs';
+import { checkBgmCreditMismatch } from './youtube_meta.mjs';
 
 const args = process.argv.slice(2);
 const project = resolveProject(args);
 
-const projDir = path.join(ROOT, 'projects', project);
+const p = getProjectPaths(project);
+const projDir = p.dir;
 if (!fs.existsSync(projDir)) {
   console.error(`[validate] Project folder not found: ${projDir}`);
   process.exit(1);
 }
 
-const autoPath = path.join(projDir, 'blueprint.auto.json');
-const dirPath = path.join(projDir, 'director.json');
-const bpPath = path.join(projDir, 'blueprint.json');
-const scenePath = path.join(projDir, 'scene.js');
+const autoPath = p.blueprintAuto;
+const dirPath = p.director;
+const bpPath = p.blueprint;
+const bpWritePath = p.blueprintWrite;
+const scenePath = p.scene;
 
 const errors = [];
 const warnings = [];
@@ -115,8 +118,9 @@ if (hasAuto && hasDir) {
     blueprint = deepMerge(baseAuto, dirJson);
     applyEmphasisWords(blueprint, emphasisWords);
 
-    fs.writeFileSync(bpPath, JSON.stringify(blueprint, null, 2), 'utf-8');
-    console.log(`[validate] Compiled blueprint.auto.json + director.json -> blueprint.json`);
+    fs.mkdirSync(p.buildDir, { recursive: true });
+    fs.writeFileSync(bpWritePath, JSON.stringify(blueprint, null, 2), 'utf-8');
+    console.log(`[validate] Compiled ${path.relative(projDir, autoPath).replace(/\\/g, '/')} + director.json -> .build/blueprint.json`);
   }
 } else if (hasDir && !hasAuto) {
   errors.push(`Found director.json without blueprint.auto.json. Run prep script first or provide blueprint.auto.json.`);
@@ -212,6 +216,7 @@ if (blueprint.bgm !== undefined && blueprint.bgm !== null) {
       const f = String(bgmObj.file);
       const cands = [
         path.isAbsolute(f) ? f : null,
+        path.join(p.inputDir, f),
         path.join(projDir, f),
         path.join(projDir, 'assets', f),
         path.join(projDir, 'assets', 'bgm', f),
@@ -234,6 +239,11 @@ if (blueprint.bgm !== undefined && blueprint.bgm !== null) {
   }
 }
 
+const creditCheck = checkBgmCreditMismatch(projDir, blueprint);
+if (!creditCheck.ok) {
+  warnings.push(creditCheck.message);
+}
+
 const KNOWN_SYNTH_SFX = new Set([
   'elevator_ding', 'bell_ding', 'cable_snap', 'elevator_ding_snap',
   'freefall_rush', 'whoosh_drop', 'metal_screech', 'rail_grind',
@@ -254,9 +264,10 @@ if (blueprint.hookSfx && blueprint.hookSfx.enabled !== false && !blueprint.hookS
 for (let i = 0; i < (blueprint.sfx || []).length; i++) {
   const s = blueprint.sfx[i];
   if (s.file) {
+    const p0 = path.join(p.inputDir, s.file);
     const p1 = path.join(projDir, s.file);
     const p2 = path.join(projDir, 'assets', 'sfx', s.file);
-    if (!fs.existsSync(p1) && !fs.existsSync(p2)) {
+    if (!fs.existsSync(p0) && !fs.existsSync(p1) && !fs.existsSync(p2)) {
       warnings.push(`sfx[${i}].file "${s.file}" not found in project folder; will fall back to procedural synth.`);
     }
   } else if (s.type && !KNOWN_SYNTH_SFX.has(s.type)) {
@@ -424,6 +435,20 @@ for (let i = 0; i < (blueprint.labels || []).length; i++) {
   const lb = blueprint.labels[i];
   if (lb.anchor) requiredAnchors.add(lb.anchor);
   else errors.push(`labels[${i}] ("${lb.id || i}") missing anchor.`);
+  const titleLen = String(lb.title || '').trim().length;
+  if (titleLen > 18) {
+    warnings.push(`labels[${i}] ("${lb.title}") title is ${titleLen} chars (>18) — may wrap onto 2 lines; consider shortening.`);
+  }
+  if (Array.isArray(lb.pinPos) && lb.pinPos.length >= 2) {
+    const px = Number(lb.pinPos[0]);
+    const py = Number(lb.pinPos[1]);
+    const rightEdge = lb.align === 'right' ? px : lb.align === 'left' ? px + 0.29 : px + 0.145;
+    if (rightEdge > 0.835 && py > 0.46) {
+      warnings.push(
+        `labels[${i}] ("${lb.title || lb.id || i}") pinPos [${lb.pinPos[0]}, ${lb.pinPos[1]}] (est. right edge ${(rightEdge * 100).toFixed(0)}%) enters YouTube Shorts right-side UI button zone (x>83.5%, y>46%).`
+      );
+    }
+  }
 }
 
 const VALID_GAUGE_TYPES = new Set(['dial', 'bar', 'counter']);
@@ -635,6 +660,25 @@ async function auditScene() {
       theme: resolveTheme(blueprint),
       gears,
       vfx,
+      math: {
+        clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v)),
+        lerp: (a, b, u) => a + (b - a) * u,
+        smoothstep: (e0, e1, x) => {
+          if (Math.abs(e1 - e0) < 1e-4) return x >= e1 ? 1 : 0;
+          const u = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+          return u * u * (3 - 2 * u);
+        }
+      },
+      addMesh(parent, geom, pair, pos = null, rot = null, name = '') {
+        const mat = pair && pair.mat ? pair.mat : pair;
+        const m = new THREE.Mesh(geom, mat);
+        if (pair && pair.ndMat) m.userData.ndMat = pair.ndMat;
+        if (pos) m.position.set(pos[0], pos[1], pos[2]);
+        if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+        if (name) m.name = name;
+        if (parent) parent.add(m);
+        return m;
+      },
       createCelMaterial: makeMockCelMaterial
     });
   } catch (err) {
