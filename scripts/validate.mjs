@@ -14,6 +14,7 @@ import * as vfx from '../engine/vfx.js';
 import { THEME_PRESETS, PATTERN_TYPES, resolveTheme } from '../engine/themes.js';
 import { STAGING_PRESETS } from '../engine/staging.js';
 import { ROOT, resolveProject } from './resolve_project.mjs';
+import { VIDEO_EXTS, IMAGE_EXTS, resolveClipPath } from './clip_cache.mjs';
 
 const args = process.argv.slice(2);
 const project = resolveProject(args);
@@ -428,6 +429,55 @@ if (blueprint.topCards !== undefined) {
       }
       if (tc.sfxGain !== undefined && (typeof tc.sfxGain !== 'number' || tc.sfxGain < 0 || tc.sfxGain > 2.0)) {
         warnings.push(`topCards[${i}].sfxGain (${tc.sfxGain}) outside recommended 0.0–2.0 range.`);
+      }
+    }
+  }
+}
+
+const VALID_CLIP_LAYOUTS = new Set(['card', 'split_top']);
+const VALID_CLIP_FITS = new Set(['cover', 'contain']);
+const VALID_CLIP_TONES = new Set(['fault', 'neutral', 'solved']);
+if (blueprint.realClips !== undefined) {
+  if (!Array.isArray(blueprint.realClips)) {
+    errors.push(`realClips must be an array.`);
+  } else {
+    const clipWindows = [];
+    for (let i = 0; i < blueprint.realClips.length; i++) {
+      const rc = blueprint.realClips[i];
+      const layout = rc.layout ?? 'card';
+      if (!VALID_CLIP_LAYOUTS.has(layout)) {
+        errors.push(`realClips[${i}].layout "${layout}" is invalid. Valid: ${Array.from(VALID_CLIP_LAYOUTS).join(', ')}.`);
+      }
+      if (typeof rc.start !== 'number' || typeof rc.end !== 'number' || rc.end <= rc.start) {
+        errors.push(`realClips[${i}] has invalid start/end (${rc.start} -> ${rc.end}).`);
+      } else {
+        if (rc.end > duration + 0.05) {
+          warnings.push(`realClips[${i}] end (${rc.end}) exceeds duration (${duration}).`);
+        }
+        clipWindows.push({ i, start: rc.start, end: rc.end });
+      }
+      if (rc.fit !== undefined && !VALID_CLIP_FITS.has(rc.fit)) {
+        errors.push(`realClips[${i}].fit "${rc.fit}" is invalid. Valid: cover, contain.`);
+      }
+      if (rc.tone !== undefined && !VALID_CLIP_TONES.has(rc.tone)) {
+        errors.push(`realClips[${i}].tone "${rc.tone}" is invalid. Valid: fault, neutral, solved.`);
+      }
+      if (rc.file) {
+        const ext = path.extname(String(rc.file)).toLowerCase();
+        if (!VIDEO_EXTS.has(ext) && !IMAGE_EXTS.has(ext)) {
+          warnings.push(`realClips[${i}].file "${rc.file}" has unrecognized media extension "${ext}".`);
+        }
+        if (!resolveClipPath(ROOT, projDir, rc.file)) {
+          warnings.push(`realClips[${i}].file "${rc.file}" not found in projects/${project}/ — engine will display placeholder card.`);
+        }
+      }
+    }
+    clipWindows.sort((a, b) => a.start - b.start);
+    for (let j = 1; j < clipWindows.length; j++) {
+      if (clipWindows[j - 1].end > clipWindows[j].start + 0.01) {
+        warnings.push(
+          `realClips[${clipWindows[j - 1].i}] and realClips[${clipWindows[j].i}] overlap in time (${clipWindows[j - 1].start}-${clipWindows[j - 1].end} vs ${clipWindows[j].start}-${clipWindows[j].end}).`
+        );
       }
     }
   }

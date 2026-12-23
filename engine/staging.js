@@ -261,21 +261,32 @@ export function createEpisodeStaging({ THREE, blueprint, theme, project, mech, c
     const deckGroup = new THREE.Group();
     group.add(deckGroup);
 
-    // Main structural slab (top flush at platformTopY)
-    addBox(deckGroup, stageW, slabH, stageD, mDeckSide, stageCenterX, platformTopY - slabH * 0.5, stageCenterZ);
-
-    // Slightly recessed top working mat / wear plate (+0.014 thick, inset from border)
+    // Main structural slab + recessed top working mat (strictly non-coplanar to prevent floor Z-fighting!)
     if (!hasCustomStage) {
+        const matH = 0.032;
+        const bodyH = Math.max(0.08, slabH - matH);
+        addBox(
+            deckGroup,
+            stageW,
+            bodyH,
+            stageD,
+            mDeckSide,
+            stageCenterX,
+            platformTopY - matH - bodyH * 0.5,
+            stageCenterZ
+        );
         addBox(
             deckGroup,
             stageW - 0.18,
-            0.03,
+            matH,
             stageD - 0.18,
             mDeckTop,
             stageCenterX,
-            platformTopY - 0.015,
+            platformTopY - matH * 0.5,
             stageCenterZ
         );
+    } else {
+        addBox(deckGroup, stageW, slabH, stageD, mDeckSide, stageCenterX, platformTopY - slabH * 0.5, stageCenterZ);
     }
 
     // Lower plinth base skirt for strong architectural silhouette
@@ -421,8 +432,8 @@ export function createEpisodeStaging({ THREE, blueprint, theme, project, mech, c
             for (let i = 0; i < 3; i++) {
                 const wx = leftX - 0.12 + i * 0.28;
                 const wh = 0.62 + i * 0.14;
-                addBox(propsGroup, 0.10, wh, 0.06, mPropMain, wx, propBaseY + railH * 0.68 - wh * 0.5 - 0.04, propZ - 0.02);
-                addCyl(propsGroup, 0.10, 0.10, 0.06, 12, mPropMain, wx, propBaseY + railH * 0.68 - 0.02, propZ - 0.02, Math.PI * 0.5);
+                addBox(propsGroup, 0.10, wh, 0.056, mPropMain, wx, propBaseY + railH * 0.68 - wh * 0.5 - 0.04, propZ - 0.02);
+                addCyl(propsGroup, 0.10, 0.10, 0.068, 12, mPropMain, wx, propBaseY + railH * 0.68 - 0.02, propZ - 0.02, Math.PI * 0.5);
             }
             // Right flank dial gauge / workshop lamp arm silhouette
             addCyl(propsGroup, 0.28, 0.28, 0.10, 20, mPropMain, rightX - 0.1, propBaseY + railH * 0.72, propZ - 0.04, Math.PI * 0.5);

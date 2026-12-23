@@ -6,6 +6,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, resolveProject, ensureBlueprintCompiled } from './resolve_project.mjs';
+import { prepareRealClipCaches, serveFileWithRange } from './clip_cache.mjs';
 
 const args = process.argv.slice(2);
 const project = resolveProject(args);
@@ -14,21 +15,13 @@ const basePort = portArg ? parseInt(portArg.split('=')[1], 10) : 4173;
 
 ensureBlueprintCompiled(project);
 
-const MIME = {
-    '.html': 'text/html; charset=utf-8',
-    '.js': 'application/javascript; charset=utf-8',
-    '.mjs': 'application/javascript; charset=utf-8',
-    '.css': 'text/css; charset=utf-8',
-    '.json': 'application/json; charset=utf-8',
-    '.png': 'image/png',
-    '.jpg': 'image/jpeg',
-    '.jpeg': 'image/jpeg',
-    '.svg': 'image/svg+xml',
-    '.wav': 'audio/wav',
-    '.mp3': 'audio/mpeg',
-    '.woff2': 'font/woff2',
-    '.ttf': 'font/ttf'
-};
+const bpPath = path.join(ROOT, 'projects', project, 'blueprint.json');
+if (fs.existsSync(bpPath)) {
+    try {
+        const bp = JSON.parse(fs.readFileSync(bpPath, 'utf-8'));
+        prepareRealClipCaches(ROOT, project, bp);
+    } catch {}
+}
 
 function createServer() {
     return http.createServer((req, res) => {
@@ -53,33 +46,7 @@ function createServer() {
             return;
         }
 
-        fs.stat(fullPath, (err, stat) => {
-            if (err || !stat.isFile()) {
-                res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-                res.end(`Not Found: ${pathname}`);
-                return;
-            }
-
-            const ext = path.extname(fullPath).toLowerCase();
-            const contentType = MIME[ext] || 'application/octet-stream';
-
-            if (req.method === 'HEAD') {
-                res.writeHead(200, {
-                    'Content-Type': contentType,
-                    'Content-Length': stat.size,
-                    'Cache-Control': 'no-store'
-                });
-                res.end();
-                return;
-            }
-
-            res.writeHead(200, {
-                'Content-Type': contentType,
-                'Content-Length': stat.size,
-                'Cache-Control': 'no-store'
-            });
-            fs.createReadStream(fullPath).pipe(res);
-        });
+        serveFileWithRange(req, res, fullPath);
     });
 }
 

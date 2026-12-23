@@ -172,8 +172,148 @@
       opacity: 0;
       pointer-events: none;
     }
+    #hook-headline.accent-word,
     #hook-headline .accent-word {
       color: var(--accent);
+    }
+    #hook-headline.compact-above-card {
+      top: 86px;
+      font-size: 54px;
+      line-height: 1.06;
+    }
+
+    /* Real-Life Footage Overlay ("card" & "split_top") */
+    #real-clips-layer {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      z-index: 18;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .rc-panel {
+      position: absolute;
+      overflow: hidden;
+      background: #25282D;
+      opacity: 0;
+      visibility: hidden;
+      will-change: transform, opacity;
+      transform-origin: center top;
+    }
+    .rc-layout-card {
+      border: var(--rc-border-w, 4px) solid var(--ink);
+      border-radius: 18px;
+      box-shadow: 0 14px 0 rgba(37, 40, 45, 0.14), 0 24px 44px rgba(37, 40, 45, 0.14);
+    }
+    #stage[data-ui-style="blueprint"] .rc-layout-card {
+      border-radius: 6px;
+    }
+    #stage[data-ui-style="workshop"] .rc-layout-card {
+      border-radius: 10px;
+    }
+    .rc-layout-split_top {
+      border-bottom: var(--rc-border-w, 5px) solid var(--ink);
+      border-radius: 0;
+      box-shadow: 0 12px 28px rgba(37, 40, 45, 0.20);
+    }
+    .rc-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .rc-chrome {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 22px;
+    }
+    .rc-layout-split_top .rc-chrome {
+      padding: 46px 32px 20px;
+    }
+    .rc-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .rc-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(37, 40, 45, 0.86);
+      border: 1.5px solid rgba(243, 240, 234, 0.24);
+      color: #F3F0EA;
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 600;
+      font-size: 16px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      backdrop-filter: blur(6px);
+    }
+    #stage[data-ui-style="blueprint"] .rc-badge,
+    #stage[data-ui-style="workshop"] .rc-badge {
+      border-radius: 6px;
+    }
+    .rc-badge-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--rc-tone, var(--accent));
+      flex-shrink: 0;
+    }
+    .rc-tc {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: rgba(37, 40, 45, 0.78);
+      border: 1.5px solid rgba(243, 240, 234, 0.18);
+      color: #F3F0EA;
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: 0.06em;
+      font-variant-numeric: tabular-nums;
+    }
+    .rc-tc-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--rc-tone, var(--accent));
+    }
+    .rc-caption {
+      align-self: flex-start;
+      padding: 6px 13px;
+      border-radius: 8px;
+      background: rgba(37, 40, 45, 0.82);
+      color: #F3F0EA;
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+    .rc-seam-pill {
+      position: absolute;
+      right: 28px;
+      bottom: 16px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: var(--ground);
+      border: 2px solid var(--ink);
+      color: var(--ink);
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
 
     /* Time-Windowed Upper Story / Spec / Legend / Steps Card (fills wide-shot dead air) */
@@ -746,6 +886,7 @@
       <canvas id="gl-canvas" width="1080" height="1920"></canvas>
       <div id="studio-frame" aria-hidden="true"></div>
       <svg id="leader-svg" viewBox="0 0 1080 1920" width="1080" height="1920"></svg>
+      <div id="real-clips-layer"></div>
       <div id="fig-header"></div>
       <div id="hook-headline"></div>
       <div id="top-card-layer"></div>

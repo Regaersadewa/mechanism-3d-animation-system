@@ -1,0 +1,71 @@
+PROJECT: 07-elevator-safety-brake
+AUDIO_DURATION: 65.45s | LOCKED_VIDEO_DURATION: 65.88s (1581 frames @ 24 fps)
+
+=== DIALOGUE TIMELINE (Use these exact seconds for director.json) ===
+[ 0.00s -  0.52s] ASKER | Whoa,
+[ 0.76s -  2.02s] ASKER | the cable snapped!
+[ 2.36s -  3.64s] ASKER | Why isn't it falling?
+[ 4.02s -  4.54s] LEO   | It is.
+[ 4.96s -  5.83s] LEO   | Just for a split
+[ 5.84s -  6.46s] LEO   | second.
+[ 6.98s -  8.04s] LEO   | Let's slice the shaft
+[ 8.06s -  9.12s] LEO   | housing open.
+[ 9.50s - 10.90s] LEO   | The backup catch skips
+[10.92s - 11.70s] LEO   | computers.
+[12.18s - 13.56s] LEO   | A separate steel loop
+[13.58s - 15.32s] LEO   | spins this governor wheel
+[15.34s - 16.96s] LEO   | right at cab speed.
+[17.46s - 18.46s] LEO   | As the wheel spins
+[18.48s - 19.24s] LEO   | faster,
+[19.58s - 21.05s] LEO   | two balanced weights swing
+[21.06s - 21.66s] LEO   | outward.
+[22.32s - 22.90s] ASKER | Wait,
+[23.14s - 24.75s] ASKER | if building power cuts
+[24.76s - 25.52s] ASKER | out too,
+[25.72s - 26.78s] ASKER | doesn't it fail?
+[27.48s - 29.16s] LEO   | Zero power needed.
+[29.18s - 31.61s] LEO   | The drop itself arms
+[31.62s - 32.30s] LEO   | the lock.
+[32.82s - 34.49s] LEO   | Past roughly twenty-five
+[34.51s - 36.24s] LEO   | percent overspeed,
+[36.62s - 38.19s] LEO   | those weights flip and
+[38.20s - 39.62s] LEO   | clamp the governor rope
+[39.64s - 40.20s] LEO   | tight.
+[40.78s - 42.16s] LEO   | The cab keeps sliding
+[42.18s - 43.98s] LEO   | down, so that locked
+[44.00s - 45.70s] LEO   | rope yanks a steel
+[45.72s - 47.20s] LEO   | linkage underneath.
+[48.38s - 50.16s] LEO   | Watch this wedge drive
+[50.18s - 51.50s] LEO   | straight up.
+[51.92s - 53.23s] LEO   | Right as both jaws
+[53.24s - 55.10s] LEO   | pinch the steel rails,
+[55.72s - 57.12s] LEO   | sliding friction brings
+[57.14s - 58.12s] LEO   | the cab to a
+[58.14s - 59.16s] LEO   | smooth stop.
+[59.18s - 61.22s] LEO   | The harder it drops,
+[61.50s - 62.56s] LEO   | the tighter it grabs.
+[62.58s - 64.53s] LEO   | Even when that cable
+[64.54s - 65.20s] LEO   | snaps.
+
+=== DETECTED PAUSES (>= 0.40s — ideal for silenceDrops / Dive-In / Cutaway) ===
+   0.36s ->  0.76s  (0.40s gap)
+   1.86s ->  2.36s  (0.50s gap)
+   3.48s ->  4.02s  (0.54s gap)
+   4.38s ->  4.96s  (0.58s gap)
+   6.30s ->  6.98s  (0.68s gap)
+   8.96s ->  9.50s  (0.54s gap)
+  11.54s -> 12.18s  (0.64s gap)
+  16.80s -> 17.46s  (0.66s gap)
+  19.08s -> 19.58s  (0.50s gap)
+  21.50s -> 22.32s  (0.82s gap)
+  22.74s -> 23.14s  (0.40s gap)
+  26.62s -> 27.48s  (0.86s gap)
+  32.14s -> 32.82s  (0.68s gap)
+  36.08s -> 36.62s  (0.54s gap)
+  40.04s -> 40.78s  (0.74s gap)
+  47.04s -> 48.38s  (1.34s gap)
+  51.34s -> 51.92s  (0.58s gap)
+  54.94s -> 55.72s  (0.78s gap)
+  61.06s -> 61.50s  (0.44s gap)
+
+SUGGESTED gridAuditTimes: [0.25, 8.43, 16.61, 24.79, 32.96, 41.14, 49.32, 57.5, 65.68]

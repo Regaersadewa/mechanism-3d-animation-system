@@ -36,7 +36,7 @@ export function createScene({ THREE, blueprint, theme, gears, vfx, createCelMate
     diaphragmLiftMax: 0.24,
     domeOuterR: 0.58,
     domeInnerR: 0.48,
-    domeBaseY: 2.06,
+    domeBaseY: 2.08,
     domeTopY: 3.06,
 
     // Locking pin & trigger fulcrum (X = +0.05, Y = 0.64)
@@ -550,22 +550,22 @@ export function createScene({ THREE, blueprint, theme, gears, vfx, createCelMate
     return s;
   }
 
-  // Back structural half (-Z, non-cuttable)
+  // Back structural half (-Z, non-cuttable, Z = -0.56 .. -0.38)
   const bodyBackGeom = new THREE.ExtrudeGeometry(createNozzleBodyShape(), {
-    depth: 0.42,
+    depth: 0.18,
     bevelEnabled: false,
     curveSegments: 24,
   });
   bodyBackGeom.translate(0, 0, -0.56);
   addMesh(bodyGroup, bodyBackGeom, castAlloyBack);
 
-  // Dark recessed interior pocket wall (sits in front of back structural plate so internals pop)
+  // Dark recessed interior pocket wall (Z = -0.38 .. -0.345: sits in front of back plate & behind Venturi Z>=-0.34!)
   const cavityPocketGeom = new THREE.ExtrudeGeometry(createInteriorCavityShape(), {
-    depth: 0.14,
+    depth: 0.035,
     bevelEnabled: false,
     curveSegments: 20,
   });
-  cavityPocketGeom.translate(0, 0, -0.20);
+  cavityPocketGeom.translate(0, 0, -0.38);
   addMesh(bodyGroup, cavityPocketGeom, cavityWallMat);
 
   // Inner separating bulkhead between inlet chamber (below seat) and upper gallery
@@ -935,12 +935,12 @@ export function createScene({ THREE, blueprint, theme, gears, vfx, createCelMate
   // Slender Venturi Sensing Tube running inside the underside of the spout from 3mm hole -> Venturi throat!
   const senseTubeCurve = new THREE.CatmullRomCurve3([
     GEOM.senseHolePos.clone(),
-    new THREE.Vector3(1.72, 0.44, -0.02),
-    new THREE.Vector3(1.30, 1.24, -0.02),
-    new THREE.Vector3(0.92, 1.42, -0.02),
-    new THREE.Vector3(GEOM.venturiX, GEOM.venturiY - 0.10, -0.02),
+    new THREE.Vector3(1.70, 0.41, -0.02),
+    new THREE.Vector3(1.28, 1.21, -0.02),
+    new THREE.Vector3(0.92, 1.40, -0.02),
+    new THREE.Vector3(GEOM.venturiX, GEOM.venturiY - 0.11, -0.02),
   ]);
-  const senseTubeGeom = createHollowPipeGeometry(senseTubeCurve, GEOM.senseTubeOuterR, GEOM.senseTubeInnerR, 32, 12);
+  const senseTubeGeom = createHollowPipeGeometry(senseTubeCurve, GEOM.senseTubeOuterR, GEOM.senseTubeInnerR, 36, 20);
   addMesh(root, senseTubeGeom, sensingTubeMat);
 
   // Highlighted 3mm Sensing Hole Bezel Ring right at the spout tip (proud of liquid front face)

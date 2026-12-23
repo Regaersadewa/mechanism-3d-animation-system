@@ -8,6 +8,7 @@ import * as gears from './gears.js';
 import * as vfx from './vfx.js';
 import { createCutoutRig } from './cutoutRig.js';
 import { createOverlay } from './overlay.js';
+import { createRealClips } from './realClips.js';
 import { resolveTheme } from './themes.js';
 import { createEpisodeStaging } from './staging.js';
 
@@ -206,7 +207,10 @@ function createBaseContactShadow(THREE, shadowAlpha = 0.22, isDark = false) {
     const mat = new THREE.MeshBasicMaterial({
         map: tex,
         transparent: true,
-        depthWrite: false
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2
     });
     const geom = new THREE.PlaneGeometry(7.5, 7.5);
     geom.rotateX(-Math.PI * 0.5);
@@ -217,12 +221,27 @@ function createBaseContactShadow(THREE, shadowAlpha = 0.22, isDark = false) {
     return mesh;
 }
 
-function layoutLetterbox() {
+function layoutLetterbox(renderer = null, onResizeRender = null) {
     if (isRenderMode) return;
     const stage = document.getElementById('stage');
     const padBottom = 74;
-    const scale = Math.min(window.innerWidth / STAGE_W, (window.innerHeight - padBottom) / STAGE_H);
-    stage.style.transform = `scale(${Math.max(0.1, scale).toFixed(4)})`;
+    const scale = Math.max(0.1, Math.min(window.innerWidth / STAGE_W, (window.innerHeight - padBottom) / STAGE_H));
+    stage.style.transform = `scale(${scale.toFixed(4)})`;
+
+    // Size preview drawing buffer slightly above physical monitor pixels (1.45x) so trilinear
+    // aaMipRT eliminates Chrome's >2:1 downscale shimmer WITHOUT over-softening details!
+    if (renderer) {
+        const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+        const oversample = 1.45;
+        const targetW = Math.min(STAGE_W, Math.max(540, Math.round(STAGE_W * scale * dpr * oversample)));
+        const targetH = Math.min(STAGE_H, Math.max(960, Math.round(STAGE_H * scale * dpr * oversample)));
+        const cur = new THREE.Vector2();
+        renderer.getDrawingBufferSize(cur);
+        if (Math.abs(cur.x - targetW) > 2 || Math.abs(cur.y - targetH) > 2) {
+            renderer.setSize(targetW, targetH, false);
+            if (typeof onResizeRender === 'function') onResizeRender();
+        }
+    }
 }
 
 async function fetchJsonSafe(url) {
@@ -236,8 +255,8 @@ async function fetchJsonSafe(url) {
 }
 
 async function init() {
+    let curPreviewT = 0;
     layoutLetterbox();
-    window.addEventListener('resize', layoutLetterbox);
 
     const blueprint = await fetchJsonSafe(`/projects/${project}/blueprint.json`);
     if (!blueprint) {
@@ -319,20 +338,19 @@ async function init() {
 
     const baseShadow = createBaseContactShadow(THREE, theme.shadowAlpha, theme.isDark);
     if (staging.config.enabled && !staging.hasCustomStage) {
-        baseShadow.position.y = staging.platformTopY + 0.008;
+        baseShadow.position.y = staging.platformTopY + 0.014;
     } else if (mech.metrics && typeof mech.metrics.baseY === 'number') {
         baseShadow.position.y = mech.metrics.baseY - 0.025;
     }
     scene.add(baseShadow);
 
     const cutoutRig = createCutoutRig(THREE, scene, blueprint, voEnvelope, far, { isDark: theme.isDark });
+    const realClips = createRealClips({ project, blueprint, theme });
     const overlay = createOverlay(THREE, blueprint, voEnvelope, cutoutRig, { showSubtitles, theme });
 
     const ssScale = Number.isFinite(ssParam)
         ? ssParam
-        : isRenderMode
-            ? blueprint.outline?.ssScale ?? 2.0
-            : 1.0;
+        : blueprint.outline?.ssScale ?? 2.0;
 
     const outlinePipeline = createOutlinePipeline(THREE, renderer, {
         width: STAGE_W,
@@ -341,10 +359,11 @@ async function init() {
         outlineCfg: blueprint.outline || {},
         palette,
         background: theme.background,
+        colorGrade: theme.colorGrade || blueprint.colorGrade || {},
         far
     });
 
-    await Promise.all([document.fonts.ready, cutoutRig.ready()]);
+    await Promise.all([document.fonts.ready, cutoutRig.ready(), realClips.ready()]);
 
     const camPos = new THREE.Vector3();
     const camTarget = new THREE.Vector3();
@@ -459,6 +478,7 @@ async function init() {
 
     function renderAtTime(t) {
         const safeT = clamp(t, 0, duration);
+        curPreviewT = safeT;
         const clockPhase = evaluateMasterClock(blueprint.masterClock, safeT);
         const explodeState = evaluateExplodes(safeT);
 
@@ -505,24 +525,39 @@ async function init() {
         // 5. Render 3D cel + 2x supersampled own-colour outline pass
         outlinePipeline.render(scene, camera);
 
+        // 5b. Update Real-Life Footage Overlay ("card" / "split_top")
+        const clipState = realClips.update(safeT);
+
         // 6. Update HTML/SVG overlay (Hook, FIG, 3D leaders, Live Gauges, Peek-In, subtitles)
-        overlay.update(safeT, camera, mech.dynamicAnchors, mech.metrics);
+        overlay.update(safeT, camera, mech.dynamicAnchors, mech.metrics, clipState);
 
         if (isRenderMode) {
             renderer.getContext().finish();
         }
     }
 
+    async function renderAtTimeAsync(t) {
+        const safeT = clamp(t, 0, duration);
+        await realClips.prepareAtTime(safeT);
+        renderAtTime(safeT);
+    }
+
     window.DURATION = duration;
     window.BLUEPRINT = blueprint;
     window.renderAtTime = renderAtTime;
+    window.renderAtTimeAsync = renderAtTimeAsync;
     window.getAuditMeta = () => ({
         project,
         leoScreenHeightPct: cutoutRig.getLeoScreenHeightPct()
     });
 
+    if (!isRenderMode) {
+        layoutLetterbox(renderer);
+        window.addEventListener('resize', () => layoutLetterbox(renderer, () => renderAtTime(curPreviewT)));
+    }
+
     // Render Frame 0 before marking ready
-    renderAtTime(0);
+    await renderAtTimeAsync(0);
     window.__APP_READY__ = true;
 
     // Interactive Dev HUD Controls (only outside ?render=1)

@@ -349,6 +349,16 @@ export function resolveTheme(blueprint = {}) {
         ...bpLighting
     };
 
+    const bpGrade = blueprint.colorGrade || {};
+    const defaultGrade = preset.isDark
+        ? { contrast: 1.09, saturation: 1.14, gamma: 1.03, sharpen: 0.38, tint: [1.0, 1.0, 1.01] }
+        : { contrast: 1.08, saturation: 1.12, gamma: 1.05, sharpen: 0.38, tint: [1.0, 0.995, 0.985] };
+    const colorGrade = {
+        ...defaultGrade,
+        ...(preset.colorGrade || {}),
+        ...bpGrade
+    };
+
     return {
         name: preset.name,
         isDark: typeof blueprint.isDark === 'boolean' ? blueprint.isDark : preset.isDark,
@@ -357,6 +367,7 @@ export function resolveTheme(blueprint = {}) {
         lighting,
         palette,
         background,
+        colorGrade,
         subtitlesDefaults: {
             ...preset.subtitlesDefaults
         }

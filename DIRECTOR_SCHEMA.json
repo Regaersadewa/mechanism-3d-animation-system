@@ -304,6 +304,46 @@
       "sfxGain": 0.48
     }
   ],
+  "realClips": [
+    {
+      "id": "hook-incident",
+      "layout": "card",
+      "file": "clips/hook_incident.mp4",
+      "start": 0.0,
+      "end": 2.6,
+      "clipStart": 0.0,
+      "playbackRate": 1.0,
+      "loop": true,
+      "enterSec": 0.0,
+      "exitSec": 0.3,
+      "fit": "cover",
+      "objectPosition": "50% 50%",
+      "topPx": 254,
+      "heightPx": 504,
+      "badge": "REAL INCIDENT · 01",
+      "caption": "LIVE FAILURE CLIP",
+      "tone": "fault",
+      "showTimecode": true
+    },
+    {
+      "id": "proof-split",
+      "layout": "split_top",
+      "file": "clips/real_proof.mp4",
+      "start": 7.5,
+      "end": 9.1,
+      "clipStart": 0.0,
+      "playbackRate": 1.0,
+      "loop": true,
+      "enterSec": 0.3,
+      "exitSec": 0.32,
+      "fit": "cover",
+      "heightPx": 748,
+      "badge": "REAL PROOF · MECHANISM LOCK",
+      "seamLabel": "3D CUTAWAY SYNC ↓",
+      "tone": "solved",
+      "showTimecode": true
+    }
+  ],
   "labels": [
     {
       "id": "main-part",

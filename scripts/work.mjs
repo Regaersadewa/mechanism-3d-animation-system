@@ -126,6 +126,18 @@ function isRenderUpToDate(slug, isFast) {
     }
   }
 
+  // Watch real-life footage clips under projects/<slug>/clips/ and assets/clips/
+  const clipDirs = [path.join(dir, 'clips'), path.join(dir, 'assets', 'clips')];
+  for (const cd of clipDirs) {
+    if (!fs.existsSync(cd)) continue;
+    for (const f of fs.readdirSync(cd)) {
+      const full = path.join(cd, f);
+      if (fs.statSync(full).isFile() && fs.statSync(full).mtimeMs > mp4Time) {
+        return false;
+      }
+    }
+  }
+
   // Watch explicit bgm.file configured in director.json / blueprint.json (including shared assets/bgm/)
   for (const cfgName of ['director.json', 'blueprint.json']) {
     const cfgPath = path.join(dir, cfgName);

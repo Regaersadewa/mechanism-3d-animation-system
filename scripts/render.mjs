@@ -11,6 +11,7 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
 import { ROOT, resolveProject, ensureBlueprintCompiled } from './resolve_project.mjs';
+import { prepareRealClipCaches, serveFileWithRange } from './clip_cache.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (name, fallback = null) => {
@@ -43,18 +44,6 @@ const duration = Number(blueprint.duration || 10.0);
 const totalFrames = Math.max(1, Math.round(duration * fps));
 const ssScale = parseFloat(getArg('ss', isFast ? '1.0' : String(blueprint.outline?.ssScale ?? 2.0)));
 
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.mjs': 'application/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.svg': 'image/svg+xml',
-  '.woff2': 'font/woff2'
-};
-
 function startStaticServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
@@ -67,14 +56,12 @@ function startStaticServer() {
       }
       if (pathname === '/') pathname = '/index.html';
       const fullPath = path.resolve(ROOT, '.' + pathname);
-      if (!fullPath.startsWith(ROOT) || !fs.existsSync(fullPath)) {
-        res.writeHead(404);
-        res.end('Not found');
+      if (!fullPath.startsWith(ROOT)) {
+        res.writeHead(403);
+        res.end('Forbidden');
         return;
       }
-      const ext = path.extname(fullPath).toLowerCase();
-      res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-      fs.createReadStream(fullPath).pipe(res);
+      serveFileWithRange(req, res, fullPath);
     });
     server.listen(0, '127.0.0.1', () => {
       resolve({ server, port: server.address().port });
@@ -101,6 +88,9 @@ function probeEncoder() {
 }
 
 async function run() {
+  // 0. Prepare deterministic FFmpeg frame caches for realClips[] if present
+  prepareRealClipCaches(ROOT, project, blueprint);
+
   // 1. Build & master -14.0 LUFS audio first
   console.log(`[render] Mixing audio for ${project}...`);
   const mixRes = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'mix_audio.mjs'), `--project=${project}`], {
@@ -185,8 +175,12 @@ async function run() {
   const t0 = Date.now();
   for (let f = 0; f < totalFrames; f++) {
     const t = f / fps;
-    await page.evaluate((timeSec) => {
-      window.renderAtTime(timeSec);
+    await page.evaluate(async (timeSec) => {
+      if (typeof window.renderAtTimeAsync === 'function') {
+        await window.renderAtTimeAsync(timeSec);
+      } else {
+        window.renderAtTime(timeSec);
+      }
     }, t);
 
     const cap = await cdp.send('Page.captureScreenshot', {

@@ -130,6 +130,8 @@ const OUTLINE_FRAG = /* glsl */ `
 uniform sampler2D uColor;
 uniform sampler2D uNormalDepth;
 uniform vec2 uBaseRes;
+uniform vec2 uRtRes;
+uniform float uSsScale;
 uniform float uOutlineWidthPx;
 uniform float uFar;
 uniform float uDepthThresholdUnits;
@@ -140,50 +142,272 @@ uniform float uInkMix;
 uniform vec3 uInkColor;
 varying vec2 vUv;
 
-void main() {
-  vec4 colC = texture2D(uColor, vUv);
-  vec4 ndC = texture2D(uNormalDepth, vUv);
+// Sample outline + cel colour at an EXACT normalDepthRT texel center (zero NearestFilter phase jitter)
+vec3 shadeTexelAt(vec2 tc, vec2 rtTexel) {
+  vec4 colC = texture2D(uColor, tc);
+  vec4 ndC = texture2D(uNormalDepth, tc);
 
   // Skip empty background pixels and 2D Cutout sprite pixels (sentinel r < -0.5)
   if (ndC.a >= 0.9995 || ndC.r < -0.5) {
-    gl_FragColor = colC;
-    return;
+    return colC.rgb;
   }
 
   vec3 nC = normalize(ndC.rgb * 2.0 - 1.0);
   float zC = ndC.a * uFar;
-  float zThresh = max(uDepthThresholdUnits, zC * uDepthRelScale);
-  vec2 stepUv = uOutlineWidthPx / uBaseRes;
 
-  vec2 offsets[4];
-  offsets[0] = vec2( stepUv.x, 0.0);
-  offsets[1] = vec2(-stepUv.x, 0.0);
-  offsets[2] = vec2(0.0,  stepUv.y);
-  offsets[3] = vec2(0.0, -stepUv.y);
+  // Grazing-angle depth compensation: prevents false depth outlines on slanted floors & cylinder flanks
+  float facing = clamp(abs(nC.z), 0.16, 1.0);
+  float grazingBoost = clamp(1.0 + (1.0 / facing - 1.0) * 0.95, 1.0, 4.8);
+  float zThresh = max(uDepthThresholdUnits, zC * uDepthRelScale) * grazingBoost;
 
-  float edge = 0.0;
+  // Exact integer texel ring steps in 2x supersampled RT
+  float rScale = max(1.0, floor(uOutlineWidthPx * uSsScale * 0.5 + 0.5));
+  vec2 s1 = rtTexel * rScale;
+  vec2 s2 = rtTexel * (rScale + 1.0);
+
+  vec2 dirs[4];
+  dirs[0] = vec2(1.0, 0.0);
+  dirs[1] = vec2(0.0, 1.0);
+  dirs[2] = vec2(1.0, 1.0);
+  dirs[3] = vec2(-1.0, 1.0);
+
+  float silAcc = 0.0;
+  float depthEdge = 0.0;
+  float creaseEdge = 0.0;
+
   for (int i = 0; i < 4; i++) {
-    vec4 ndN = texture2D(uNormalDepth, vUv + offsets[i]);
-    if (ndN.a >= 0.9995) {
-      edge = 1.0;
-      break;
+    float dirW = (i < 2) ? 1.0 : 0.78;
+    vec2 d1 = dirs[i] * s1;
+    vec2 d2 = dirs[i] * s2;
+
+    vec4 ndP1 = texture2D(uNormalDepth, tc + d1);
+    vec4 ndM1 = texture2D(uNormalDepth, tc - d1);
+    vec4 ndP2 = texture2D(uNormalDepth, tc + d2);
+    vec4 ndM2 = texture2D(uNormalDepth, tc - d2);
+
+    // 1) Multi-ring smooth silhouette coverage
+    float bg1 = ((ndP1.a >= 0.9995) ? 1.0 : 0.0) + ((ndM1.a >= 0.9995) ? 1.0 : 0.0);
+    float bg2 = ((ndP2.a >= 0.9995) ? 1.0 : 0.0) + ((ndM2.a >= 0.9995) ? 1.0 : 0.0);
+    if (bg1 > 0.5) {
+      silAcc = max(silAcc, dirW);
+    } else if (bg2 > 0.5) {
+      silAcc = max(silAcc, 0.54 * dirW);
     }
-    float zN = ndN.a * uFar;
-    if ((zN - zC) > zThresh) {
-      edge = 1.0;
-      break;
+
+    // 2) Smooth foreground-only depth discontinuity across both rings
+    if (ndP1.a < 0.9995) {
+      float dzP1 = ndP1.a * uFar - zC;
+      depthEdge = max(depthEdge, smoothstep(zThresh * 0.85, zThresh * 1.65, dzP1) * dirW);
     }
-    // Only compare surface normals against other 3D meshes (ignore 2D cutout sentinel)
-    if (ndN.r >= -0.5 && abs(zN - zC) <= zThresh) {
-      vec3 nN = normalize(ndN.rgb * 2.0 - 1.0);
-      if ((1.0 - dot(nC, nN)) > uNormalThreshold) {
-        edge = 1.0;
-      }
+    if (ndM1.a < 0.9995) {
+      float dzM1 = ndM1.a * uFar - zC;
+      depthEdge = max(depthEdge, smoothstep(zThresh * 0.85, zThresh * 1.65, dzM1) * dirW);
+    }
+    if (ndP2.a < 0.9995) {
+      float dzP2 = ndP2.a * uFar - zC;
+      depthEdge = max(depthEdge, smoothstep(zThresh * 0.95, zThresh * 1.80, dzP2) * 0.52 * dirW);
+    }
+    if (ndM2.a < 0.9995) {
+      float dzM2 = ndM2.a * uFar - zC;
+      depthEdge = max(depthEdge, smoothstep(zThresh * 0.95, zThresh * 1.80, dzM2) * 0.52 * dirW);
+    }
+
+    // 3) Symmetric Second-Order Normal Crease Filter (0 on smooth cylinders/springs, crisp on sharp creases)
+    bool validP = (ndP1.a < 0.9995) && (ndP1.r >= -0.5) && (abs(ndP1.a * uFar - zC) <= zThresh * 1.15);
+    bool validM = (ndM1.a < 0.9995) && (ndM1.r >= -0.5) && (abs(ndM1.a * uFar - zC) <= zThresh * 1.15);
+    if (validP && validM) {
+      vec3 nP = normalize(ndP1.rgb * 2.0 - 1.0);
+      vec3 nM = normalize(ndM1.rgb * 2.0 - 1.0);
+      float aP = 1.0 - clamp(dot(nC, nP), -1.0, 1.0);
+      float aM = 1.0 - clamp(dot(nC, nM), -1.0, 1.0);
+      float asym = abs(aP - aM);
+      float sharp = max(aP, aM);
+      float cVal = min(
+        smoothstep(uNormalThreshold * 0.95, uNormalThreshold * 1.75, sharp),
+        smoothstep(uNormalThreshold * 0.70, uNormalThreshold * 1.45, asym)
+      );
+      creaseEdge = max(creaseEdge, cVal * dirW);
     }
   }
 
+  float edge = clamp(max(silAcc, max(depthEdge, creaseEdge)), 0.0, 1.0);
   vec3 edgeCol = mix(colC.rgb * uDarkenFactor, uInkColor, uInkMix);
-  gl_FragColor = vec4(mix(colC.rgb, edgeCol, edge), 1.0);
+  return mix(colC.rgb, edgeCol, edge);
+}
+
+void main() {
+  vec2 rtTexel = 1.0 / uRtRes;
+
+  if (uSsScale >= 1.75) {
+    // Texel-center-locked 4x4 Cubic B-Spline Supersampled Resolve (ultra-smooth temporal motion)
+    vec2 centerTex = floor(vUv * uBaseRes) * (uRtRes / uBaseRes) + 0.5 * (uRtRes / uBaseRes);
+    vec2 seam = floor(centerTex + 0.5);
+
+    float w[4];
+    w[0] = 0.125;
+    w[1] = 0.375;
+    w[2] = 0.375;
+    w[3] = 0.125;
+
+    float offs[4];
+    offs[0] = -1.5;
+    offs[1] = -0.5;
+    offs[2] =  0.5;
+    offs[3] =  1.5;
+
+    vec3 acc = vec3(0.0);
+    for (int iy = 0; iy < 4; iy++) {
+      for (int ix = 0; ix < 4; ix++) {
+        vec2 tc = (seam + vec2(offs[ix], offs[iy])) * rtTexel;
+        acc += shadeTexelAt(tc, rtTexel) * (w[ix] * w[iy]);
+      }
+    }
+    gl_FragColor = vec4(acc, 1.0);
+  } else {
+    vec2 tc = (floor(vUv * uRtRes) + 0.5) * rtTexel;
+    gl_FragColor = vec4(shadeTexelAt(tc, rtTexel), 1.0);
+  }
+}
+`;
+
+// Pass 4: Full 24-Step Bidirectional Span FXAA + Contrast-Adaptive Micro-Sharpen (CAS) + Studio Color Grading
+// Keeps the butter-smooth outline motion while restoring rich contrast, vibrant colour & crisp detail!
+const FXAA_FRAG = /* glsl */ `
+uniform sampler2D uTex;
+uniform vec2 uTexSize;
+uniform float uContrast;
+uniform float uSaturation;
+uniform float uGamma;
+uniform float uSharpen;
+uniform vec3 uGradeTint;
+varying vec2 vUv;
+
+float luma(vec3 c) {
+  return dot(c, vec3(0.299, 0.587, 0.114));
+}
+
+vec3 applyColorGrade(vec3 c) {
+  // 1) Subtle gamma / black-point depth (removes milky softness on dark & light themes)
+  c = pow(max(c, vec3(0.0)), vec3(uGamma));
+  // 2) Clean mid-pivot S-curve contrast
+  c = (c - 0.5) * uContrast + 0.5;
+  // 3) Vibrance-preserving saturation lift
+  float lum = luma(c);
+  c = mix(vec3(lum), c, uSaturation);
+  // 4) Subtle studio tint balance
+  c *= uGradeTint;
+  return clamp(c, 0.0, 1.0);
+}
+
+void main() {
+  vec2 rcp = 1.0 / uTexSize;
+  vec3 rgbM = texture2D(uTex, vUv).rgb;
+  vec3 rgbN = texture2D(uTex, vUv + vec2( 0.0,  rcp.y)).rgb;
+  vec3 rgbS = texture2D(uTex, vUv + vec2( 0.0, -rcp.y)).rgb;
+  vec3 rgbE = texture2D(uTex, vUv + vec2( rcp.x, 0.0)).rgb;
+  vec3 rgbW = texture2D(uTex, vUv + vec2(-rcp.x, 0.0)).rgb;
+
+  float lM = luma(rgbM);
+  float lN = luma(rgbN);
+  float lS = luma(rgbS);
+  float lE = luma(rgbE);
+  float lW = luma(rgbW);
+
+  float lMin = min(lM, min(min(lN, lS), min(lE, lW)));
+  float lMax = max(lM, max(max(lN, lS), max(lE, lW)));
+  float range = lMax - lMin;
+
+  vec3 aaCol = rgbM;
+
+  if (range >= max(0.022, lMax * 0.065)) {
+    float lNW = luma(texture2D(uTex, vUv + vec2(-rcp.x,  rcp.y)).rgb);
+    float lNE = luma(texture2D(uTex, vUv + vec2( rcp.x,  rcp.y)).rgb);
+    float lSW = luma(texture2D(uTex, vUv + vec2(-rcp.x, -rcp.y)).rgb);
+    float lSE = luma(texture2D(uTex, vUv + vec2( rcp.x, -rcp.y)).rgb);
+
+    float lAvg = (2.0 * (lN + lS + lE + lW) + (lNW + lNE + lSW + lSE)) / 12.0;
+    float subPix = clamp(abs(lAvg - lM) / range, 0.0, 1.0);
+    float subPixBlend = smoothstep(0.0, 1.0, subPix);
+    subPixBlend = subPixBlend * subPixBlend * 0.72;
+
+    float edgeHorz =
+      abs(-2.0 * lW + lNW + lSW) +
+      abs(-2.0 * lM + lN  + lS ) * 2.0 +
+      abs(-2.0 * lE + lNE + lSE);
+    float edgeVert =
+      abs(-2.0 * lN + lNW + lNE) +
+      abs(-2.0 * lM + lW  + lE ) * 2.0 +
+      abs(-2.0 * lS + lSW + lSE);
+    bool isHorz = (edgeHorz >= edgeVert);
+
+    float l1 = isHorz ? lS : lW;
+    float l2 = isHorz ? lN : lE;
+    float g1 = abs(l1 - lM);
+    float g2 = abs(l2 - lM);
+    bool is1Steepest = (g1 >= g2);
+
+    float gradScaled = 0.25 * max(g1, g2);
+    float stepLen = isHorz ? rcp.y : rcp.x;
+    if (is1Steepest) stepLen = -stepLen;
+    float lLocalAvg = 0.5 * ((is1Steepest ? l1 : l2) + lM);
+
+    vec2 curUv = vUv;
+    if (isHorz) curUv.y += stepLen * 0.5;
+    else curUv.x += stepLen * 0.5;
+
+    vec2 tangent = isHorz ? vec2(rcp.x, 0.0) : vec2(0.0, rcp.y);
+    vec2 uv1 = curUv - tangent;
+    vec2 uv2 = curUv + tangent;
+
+    float end1 = luma(texture2D(uTex, uv1).rgb) - lLocalAvg;
+    float end2 = luma(texture2D(uTex, uv2).rgb) - lLocalAvg;
+    bool reached1 = (abs(end1) >= gradScaled);
+    bool reached2 = (abs(end2) >= gradScaled);
+
+    for (int i = 0; i < 24; i++) {
+      float stride = (i < 6) ? 1.0 : ((i < 12) ? 2.0 : ((i < 18) ? 4.0 : 8.0));
+      if (!reached1) {
+        uv1 -= tangent * stride;
+        end1 = luma(texture2D(uTex, uv1).rgb) - lLocalAvg;
+        reached1 = (abs(end1) >= gradScaled);
+      }
+      if (!reached2) {
+        uv2 += tangent * stride;
+        end2 = luma(texture2D(uTex, uv2).rgb) - lLocalAvg;
+        reached2 = (abs(end2) >= gradScaled);
+      }
+      if (reached1 && reached2) break;
+    }
+
+    float dist1 = isHorz ? (vUv.x - uv1.x) : (vUv.y - uv1.y);
+    float dist2 = isHorz ? (uv2.x - vUv.x) : (uv2.y - vUv.y);
+    float distMin = min(dist1, dist2);
+    float spanLen = max(dist1 + dist2, 1e-5);
+
+    bool isDir1 = (dist1 < dist2);
+    bool lMLess = (lM < lLocalAvg);
+    bool correctVar = (((isDir1 ? end1 : end2) < 0.0) != lMLess);
+    float edgeOffset = correctVar ? (0.5 - distMin / spanLen) : 0.0;
+    float finalOffset = max(edgeOffset, subPixBlend);
+
+    vec2 finalUv = vUv;
+    if (isHorz) finalUv.y += finalOffset * stepLen;
+    else finalUv.x += finalOffset * stepLen;
+
+    aaCol = texture2D(uTex, finalUv).rgb;
+  }
+
+  // Contrast-Adaptive Micro-Sharpen (CAS): restores crisp local clarity without ringing or outline flicker!
+  if (uSharpen > 0.001) {
+    vec3 minC = min(aaCol, min(min(rgbN, rgbS), min(rgbE, rgbW)));
+    vec3 maxC = max(aaCol, max(max(rgbN, rgbS), max(rgbE, rgbW)));
+    vec3 avgN = (rgbN + rgbS + rgbE + rgbW) * 0.25;
+    vec3 sharpened = aaCol + (aaCol - avgN) * uSharpen;
+    // Clamp strictly inside local neighborhood min..max -> zero white/black halos!
+    aaCol = clamp(sharpened, minC, maxC);
+  }
+
+  gl_FragColor = vec4(applyColorGrade(aaCol), 1.0);
 }
 `;
 
@@ -195,6 +419,7 @@ export function createOutlinePipeline(THREE, renderer, opts) {
         outlineCfg = {},
         palette = {},
         background = {},
+        colorGrade = {},
         far = 65.0
     } = opts;
 
@@ -203,7 +428,12 @@ export function createOutlinePipeline(THREE, renderer, opts) {
     const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
     const maxDim = Math.min(maxRB, maxTex);
 
-    const safeScale = Math.min(ssScale, maxDim / width, maxDim / height);
+    // Always enforce exact integer 2x internal supersampling (when GPU maxDim permits)
+    // Non-integer scales like 1.5x cause fractional texel-phase moire on moving outlines!
+    const targetScale = ssScale >= 1.5 ? Math.max(2.0, Math.round(ssScale)) : 2.0;
+    const safeScale = (maxDim >= width * 2 && maxDim >= height * 2)
+        ? Math.min(targetScale, Math.floor(Math.min(maxDim / width, maxDim / height)))
+        : 1.0;
     const rtW = Math.max(1, Math.round(width * safeScale));
     const rtH = Math.max(1, Math.round(height * safeScale));
 
@@ -223,6 +453,19 @@ export function createOutlinePipeline(THREE, renderer, opts) {
         minFilter: THREE.NearestFilter,
         magFilter: THREE.NearestFilter,
         depthBuffer: true,
+        stencilBuffer: false,
+        samples: 0
+    });
+
+    // Intermediate 1x resolved target with hardware mipmaps:
+    // - Feeds Pass 4 (16-step Span FXAA)
+    // - Also prevents bilinear minification shimmer when preview window scales #stage < 50%!
+    const resolveRT = new THREE.WebGLRenderTarget(width, height, {
+        format: THREE.RGBAFormat,
+        type: THREE.UnsignedByteType,
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        depthBuffer: false,
         stencilBuffer: false,
         samples: 0
     });
@@ -263,7 +506,7 @@ export function createOutlinePipeline(THREE, renderer, opts) {
     const bgQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bgMat);
     bgScene.add(bgQuad);
 
-    // Pass 3: Fullscreen own-colour outline composite
+    // Pass 3: Supersampled own-colour outline composite -> resolveRT (1080x1920)
     const fsScene = new THREE.Scene();
     const outlineInkHex = palette.outlineInk || palette.ink || '#25282D';
     const fsMat = new THREE.ShaderMaterial({
@@ -275,11 +518,13 @@ export function createOutlinePipeline(THREE, renderer, opts) {
             uColor: { value: colorRT.texture },
             uNormalDepth: { value: normalDepthRT.texture },
             uBaseRes: { value: new THREE.Vector2(width, height) },
-            uOutlineWidthPx: { value: outlineCfg.widthPx ?? 1.2 },
+            uRtRes: { value: new THREE.Vector2(rtW, rtH) },
+            uSsScale: { value: safeScale },
+            uOutlineWidthPx: { value: outlineCfg.widthPx ?? 1.25 },
             uFar: { value: far },
-            uDepthThresholdUnits: { value: outlineCfg.depthThresholdUnits ?? 0.12 },
-            uDepthRelScale: { value: outlineCfg.depthRelScale ?? 0.015 },
-            uNormalThreshold: { value: outlineCfg.normalThreshold ?? 0.28 },
+            uDepthThresholdUnits: { value: outlineCfg.depthThresholdUnits ?? 0.14 },
+            uDepthRelScale: { value: outlineCfg.depthRelScale ?? 0.016 },
+            uNormalThreshold: { value: outlineCfg.normalThreshold ?? 0.30 },
             uDarkenFactor: { value: outlineCfg.darkenFactor ?? 0.52 },
             uInkMix: { value: outlineCfg.inkMix ?? 0.28 },
             uInkColor: { value: hexToVec3(THREE, outlineInkHex) }
@@ -289,10 +534,65 @@ export function createOutlinePipeline(THREE, renderer, opts) {
     const fsQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fsMat);
     fsScene.add(fsQuad);
 
+    // Pass 4: 24-step Span FXAA + CAS Micro-Sharpen + Studio Color Grading
+    const fxaaScene = new THREE.Scene();
+    const gradeTint = Array.isArray(colorGrade.tint) && colorGrade.tint.length === 3
+        ? new THREE.Vector3(...colorGrade.tint)
+        : new THREE.Vector3(1.0, 1.0, 1.0);
+    const fxaaMat = new THREE.ShaderMaterial({
+        vertexShader: FULLSCREEN_VERT,
+        fragmentShader: FXAA_FRAG,
+        depthTest: false,
+        depthWrite: false,
+        uniforms: {
+            uTex: { value: resolveRT.texture },
+            uTexSize: { value: new THREE.Vector2(width, height) },
+            uContrast: { value: colorGrade.contrast ?? 1.08 },
+            uSaturation: { value: colorGrade.saturation ?? 1.12 },
+            uGamma: { value: colorGrade.gamma ?? 1.04 },
+            uSharpen: { value: colorGrade.sharpen ?? 0.36 },
+            uGradeTint: { value: gradeTint }
+        }
+    });
+    const fxaaQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fxaaMat);
+    fxaaScene.add(fxaaQuad);
+
+    // Hardware trilinear-mipmapped final target so downscaled preview windows stay 100% glitch-free!
+    const aaMipRT = new THREE.WebGLRenderTarget(width, height, {
+        format: THREE.RGBAFormat,
+        type: THREE.UnsignedByteType,
+        minFilter: THREE.LinearMipmapLinearFilter,
+        magFilter: THREE.LinearFilter,
+        generateMipmaps: true,
+        depthBuffer: false,
+        stencilBuffer: false,
+        samples: 0
+    });
+    const blitScene = new THREE.Scene();
+    // MUST use raw ShaderMaterial (NOT MeshBasicMaterial!) so Three.js r170 never injects
+    // LinearTosRGB double-gamma (#include <colorspace_fragment>) which caused milky fog!
+    const blitMat = new THREE.ShaderMaterial({
+        vertexShader: FULLSCREEN_VERT,
+        fragmentShader: /* glsl */ `
+          uniform sampler2D uMap;
+          varying vec2 vUv;
+          void main() {
+            gl_FragColor = vec4(texture2D(uMap, vUv).rgb, 1.0);
+          }
+        `,
+        depthTest: false,
+        depthWrite: false,
+        uniforms: {
+            uMap: { value: aaMipRT.texture }
+        }
+    });
+    const blitQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blitMat);
+    blitScene.add(blitQuad);
+
     function render(scene, camera) {
         const prevAutoClear = renderer.autoClear;
 
-        // Pass 1a + 1b: Procedural backdrop + Cel colour + contact/blob shadows
+        // Pass 1a + 1b: Procedural backdrop + Cel colour + contact/blob shadows (2x supersampled)
         renderer.setRenderTarget(colorRT);
         renderer.setClearColor(groundColor, 1.0);
         renderer.clear(true, true, false);
@@ -331,9 +631,22 @@ export function createOutlinePipeline(THREE, renderer, opts) {
             hiddenShadows[i].visible = true;
         }
 
-        // Pass 3: Own-colour outline composite to screen
-        renderer.setRenderTarget(null);
+        // Pass 3: 4x4 B-Spline supersampled outline resolve -> resolveRT (1080x1920)
+        renderer.setRenderTarget(resolveRT);
         renderer.render(fsScene, fsCam);
+
+        // Pass 4: Span FXAA + CAS Micro-Sharpen + Color Grading (with trilinear mipmap blit when preview < 1080x1920)
+        const drawingBuf = new THREE.Vector2();
+        renderer.getDrawingBufferSize(drawingBuf);
+        if (drawingBuf.x < width - 2 || drawingBuf.y < height - 2) {
+            renderer.setRenderTarget(aaMipRT);
+            renderer.render(fxaaScene, fsCam);
+            renderer.setRenderTarget(null);
+            renderer.render(blitScene, fsCam);
+        } else {
+            renderer.setRenderTarget(null);
+            renderer.render(fxaaScene, fsCam);
+        }
     }
 
     function updateBackgroundParallax(pxX, pxY) {
@@ -347,10 +660,16 @@ export function createOutlinePipeline(THREE, renderer, opts) {
     function dispose() {
         colorRT.dispose();
         normalDepthRT.dispose();
+        resolveRT.dispose();
+        aaMipRT.dispose();
         bgMat.dispose();
         bgQuad.geometry.dispose();
         fsMat.dispose();
         fsQuad.geometry.dispose();
+        fxaaMat.dispose();
+        fxaaQuad.geometry.dispose();
+        blitMat.dispose();
+        blitQuad.geometry.dispose();
     }
 
     return { render, updateBackgroundParallax, updateFar, dispose, rtW, rtH };

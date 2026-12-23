@@ -60,36 +60,37 @@ vec3 celTone(vec3 col, vec3 n) {
   vec3 vv = normalize(vViewDir);
   float ndl = dot(nn, lv);
 
-  vec3 shaded;
-  if (ndl > 0.22) {
-    shaded = col;
-  } else if (ndl > -0.25) {
-    shaded = col * uShadowMidTint;
-  } else {
-    shaded = col * uShadowDeepTint;
-  }
+  // Derivative-anti-aliased 3-tone cel bands (keeps crisp 1px cel look without pixel-staircase crawl!)
+  float aaNdl = clamp(fwidth(ndl) * 0.9, 0.006, 0.075);
+  float wMid = smoothstep(-0.25 - aaNdl, -0.25 + aaNdl, ndl);
+  float wLit = smoothstep(0.22 - aaNdl, 0.22 + aaNdl, ndl);
+  vec3 shaded = mix(col * uShadowDeepTint, col * uShadowMidTint, wMid);
+  shaded = mix(shaded, col, wLit);
 
-  // Stepped cel specular highlight for metallic or glossy surfaces
-  if (uFinishType > 0 && ndl > 0.02) {
+  // Stepped cel specular highlight for metallic or glossy surfaces (derivative-AA stabilized)
+  float specGate = smoothstep(0.0, 0.05, ndl);
+  if (uFinishType > 0 && specGate > 0.001) {
     vec3 hv = normalize(lv + vv);
     float ndh = max(0.0, dot(nn, hv));
+    float aaH = clamp(fwidth(ndh) * 0.9, 0.005, 0.045);
     if (uFinishType == 1) {
       // Machined metal: crisp broad sheen + bright narrow cel highlight band
-      float broad = smoothstep(0.66, 0.72, ndh) * 0.14;
-      float sharp = smoothstep(0.87, 0.905, ndh) * 0.30;
-      float spec = clamp(broad + sharp, 0.0, 0.42);
+      float broad = smoothstep(0.69 - aaH, 0.69 + aaH, ndh) * 0.14;
+      float sharp = smoothstep(0.89 - aaH, 0.89 + aaH, ndh) * 0.30;
+      float spec = clamp(broad + sharp, 0.0, 0.42) * specGate;
       shaded = mix(shaded, mix(col * 1.28, vec3(0.98, 0.97, 0.95), 0.58), spec);
     } else if (uFinishType == 2) {
       // Glossy plastic / ceramic: tight crisp cel highlight
-      float sharp = smoothstep(0.935, 0.955, ndh) * 0.28;
+      float sharp = smoothstep(0.945 - aaH, 0.945 + aaH, ndh) * 0.28 * specGate;
       shaded = mix(shaded, vec3(0.98, 0.98, 0.97), sharp);
     }
   }
 
-  // Subtle stepped Fresnel rim-light to pop silhouettes off rich/dark backgrounds
+  // Subtle stepped Fresnel rim-light (derivative-AA stabilized so grazing rims never flicker against outlines)
   if (uRimStrength > 0.001) {
     float fres = 1.0 - clamp(dot(nn, vv), 0.0, 1.0);
-    float rimStep = smoothstep(0.62, 0.76, fres);
+    float aaF = clamp(fwidth(fres) * 0.9, 0.01, 0.08);
+    float rimStep = smoothstep(0.68 - aaF, 0.68 + aaF, fres);
     float lightBias = 0.35 + 0.65 * clamp(ndl + 0.45, 0.0, 1.0);
     shaded = mix(shaded, uRimColor, clamp(rimStep * lightBias * uRimStrength, 0.0, 0.45));
   }
@@ -158,8 +159,10 @@ void main() {
 `;
 
 const ND_VERT = /* glsl */ `
+uniform vec4 uCutPlane;
 varying vec3 vWorldPos;
 varying vec3 vViewNormal;
+varying vec3 vCutNormalView;
 varying float vViewDepth;
 
 void main() {
@@ -167,6 +170,7 @@ void main() {
   vec4 mv = viewMatrix * wp;
   vWorldPos = wp.xyz;
   vViewNormal = normalize(normalMatrix * normal);
+  vCutNormalView = normalize(mat3(viewMatrix) * normalize(uCutPlane.xyz));
   vViewDepth = -mv.z;
   gl_Position = projectionMatrix * mv;
 }
@@ -181,6 +185,7 @@ uniform vec2 uWedgeAngles;
 
 varying vec3 vWorldPos;
 varying vec3 vViewNormal;
+varying vec3 vCutNormalView;
 varying float vViewDepth;
 
 void main() {
@@ -196,7 +201,10 @@ void main() {
   }
 
   vec3 n = normalize(vViewNormal);
-  if (!gl_FrontFacing && uCutMode > 0) n = -n;
+  if (!gl_FrontFacing && uCutMode > 0) {
+    // Hatched cutaway interior behaves as a uniform flat section face toward camera
+    n = (uCutMode == 1) ? normalize(vCutNormalView) : -n;
+  }
   float linDepth = clamp(vViewDepth / uFar, 0.0, 0.998);
   gl_FragColor = vec4(n * 0.5 + 0.5, linDepth);
 }

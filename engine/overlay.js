@@ -319,9 +319,15 @@ export function createOverlay(THREE, blueprint, voEnvelope, cutoutRig, opts = {}
     const projVec = new THREE.Vector3();
     const viewVec = new THREE.Vector3();
 
-    function update(t, camera, dynamicAnchors, metrics = null) {
-        // A. Hook Headline (0 -> hookBeat.end)
-        if (hook.enabled && t >= (hook.start ?? 0) && t <= (hook.end ?? 2.6)) {
+    function update(t, camera, dynamicAnchors, metrics = null, clipState = null) {
+        const activeClipLayout = clipState && clipState.active ? clipState.layout : null;
+        const splitTopActive = activeClipLayout === 'split_top';
+        const cardClipActive = activeClipLayout === 'card';
+        const occupiedTopY = splitTopActive ? (clipState.occupiedTopY || 748) : 0;
+
+        // A. Hook Headline (0 -> hookBeat.end; compacts cleanly above card when realClips card is active)
+        hookEl.classList.toggle('compact-above-card', cardClipActive);
+        if (hook.enabled && !splitTopActive && t >= (hook.start ?? 0) && t <= (hook.end ?? 2.6)) {
             const fadeIn = clamp((t - (hook.start ?? 0)) / 0.18, 0, 1);
             const fadeOut = clamp(((hook.end ?? 2.6) - t) / 0.2, 0, 1);
             hookEl.style.opacity = String(Math.min(fadeIn, fadeOut));
@@ -329,10 +335,10 @@ export function createOverlay(THREE, blueprint, voEnvelope, cutoutRig, opts = {}
             hookEl.style.opacity = '0';
         }
 
-        // B. Delayed FIG. Header (hidden during Hook Beat & before loop wrap)
+        // B. Delayed FIG. Header (hidden during Hook Beat, realClips overlay & before loop wrap)
         const figs = blueprint.figHeaders || [];
         let activeFig = null;
-        if (t < loopRetireAt) {
+        if (t < loopRetireAt && !splitTopActive && !cardClipActive) {
             for (let i = figs.length - 1; i >= 0; i--) {
                 if (t >= figs[i].start && t <= figs[i].end) {
                     activeFig = figs[i];
@@ -396,7 +402,7 @@ export function createOverlay(THREE, blueprint, voEnvelope, cutoutRig, opts = {}
         // D. Human-Scale Comparison Readout (configurable position & alignment to prevent overlap)
         const comps = blueprint.comparisons || [];
         let activeComp = null;
-        if (t < loopRetireAt) {
+        if (t < loopRetireAt && !splitTopActive) {
             for (let i = comps.length - 1; i >= 0; i--) {
                 if (t >= comps[i].start && t <= comps[i].end) {
                     activeComp = comps[i];
@@ -431,7 +437,7 @@ export function createOverlay(THREE, blueprint, voEnvelope, cutoutRig, opts = {}
             const topCards = blueprint.topCards || [];
             const hookBusy = hook.enabled && t >= (hook.start ?? 0) && t <= (hook.end ?? 2.6);
             let activeCard = null;
-            if (t < loopRetireAt && !hookBusy && !activeComp) {
+            if (t < loopRetireAt && !hookBusy && !activeComp && !splitTopActive && !cardClipActive) {
                 for (let i = topCards.length - 1; i >= 0; i--) {
                     const tc = topCards[i];
                     if (t >= tc.start && t <= tc.end) {
@@ -533,6 +539,9 @@ export function createOverlay(THREE, blueprint, voEnvelope, cutoutRig, opts = {}
             if (peekCorner === corner) {
                 topY += 258; // cleanly slide beneath Asker peek-in box
             }
+            if (splitTopActive && (corner === 'top_left' || corner === 'top_right')) {
+                topY = Math.max(topY, occupiedTopY + 24);
+            }
             const isLeft = corner === 'top_left' || corner === 'bottom_left';
             const isBottom = corner === 'bottom_left' || corner === 'bottom_right';
             gi.el.style.left = isLeft ? '44px' : 'auto';
@@ -632,7 +641,8 @@ export function createOverlay(THREE, blueprint, voEnvelope, cutoutRig, opts = {}
                 rawBx = pin[0] * STAGE_W - boxW * 0.5;
             }
             let bx = clamp(rawBx, 44, STAGE_W - 44 - boxW);
-            let by = clamp(pin[1] * STAGE_H, 150, 1500 - boxH);
+            const minLabelY = splitTopActive ? Math.max(150, occupiedTopY + 22) : 150;
+            let by = clamp(pin[1] * STAGE_H, minLabelY, 1500 - boxH);
 
             item.el.style.left = `${Math.round(bx)}px`;
             item.el.style.top = `${Math.round(by)}px`;

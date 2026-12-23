@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { ROOT, resolveProject, ensureBlueprintCompiled } from './resolve_project.mjs';
+import { prepareRealClipCaches, serveFileWithRange } from './clip_cache.mjs';
 
 const args = process.argv.slice(2);
 const project = resolveProject(args);
@@ -47,18 +48,6 @@ function getAuditTimes(bp) {
   ].map((x) => Number(x.toFixed(2)));
 }
 
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.mjs': 'application/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.svg': 'image/svg+xml',
-  '.woff2': 'font/woff2'
-};
-
 function startStaticServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
@@ -71,14 +60,12 @@ function startStaticServer() {
       }
       if (pathname === '/') pathname = '/index.html';
       const fullPath = path.resolve(ROOT, '.' + pathname);
-      if (!fullPath.startsWith(ROOT) || !fs.existsSync(fullPath)) {
-        res.writeHead(404);
-        res.end('Not found');
+      if (!fullPath.startsWith(ROOT)) {
+        res.writeHead(403);
+        res.end('Forbidden');
         return;
       }
-      const ext = path.extname(fullPath).toLowerCase();
-      res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-      fs.createReadStream(fullPath).pipe(res);
+      serveFileWithRange(req, res, fullPath);
     });
     server.listen(0, '127.0.0.1', () => {
       const addr = server.address();
@@ -88,6 +75,7 @@ function startStaticServer() {
 }
 
 async function run() {
+  prepareRealClipCaches(ROOT, project, blueprint);
   const times = getAuditTimes(blueprint);
   const { server, port } = await startStaticServer();
 
@@ -123,8 +111,12 @@ async function run() {
 
   for (let i = 0; i < times.length; i++) {
     const t = Math.min(duration, Math.max(0, times[i]));
-    const meta = await page.evaluate((timeSec) => {
-      window.renderAtTime(timeSec);
+    const meta = await page.evaluate(async (timeSec) => {
+      if (typeof window.renderAtTimeAsync === 'function') {
+        await window.renderAtTimeAsync(timeSec);
+      } else {
+        window.renderAtTime(timeSec);
+      }
       return window.getAuditMeta ? window.getAuditMeta() : { leoScreenHeightPct: 0 };
     }, t);
 
